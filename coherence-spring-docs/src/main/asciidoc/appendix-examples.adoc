@@ -7,6 +7,7 @@ there are several additional examples that are not part of this repository but t
 
 The following examples are included in this repository:
 
+- xref:spring-boot.adoc#spring-boot-safe-drain[Safe Drain Demo]
 - xref:core.adoc#coherence-spring-cachestore-demo[JPA Repository CacheStore Demo]
 - xref:spring-boot.adoc#spring-boot-caching-circuit-breaker[Circuit Breaker Cache Demo]
 - xref:quickstart.adoc#quickstart[Coherence Spring Demo]

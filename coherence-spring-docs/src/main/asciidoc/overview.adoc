@@ -31,21 +31,27 @@ The Coherence Spring reference guide is available as:
 == Compatibility
 
 Coherence Spring {coherence-spring-version} uses Spring Framework {spring-framework-version} and Spring Boot
-{spring-boot-version}. These are separate product versions. Coherence Spring supports Java 17 and Java 21 and targets
-Java 17 bytecode. The default Coherence runtime dependency is CE {coherence-version}.
-The following runtime table applies to Coherence Spring 5.x.
+{spring-boot-version}. Coherence Spring 5.1 requires Java 21 or later and compiles to Java 21 bytecode.
+Use Coherence CE {coherence-version} with the shared lifecycle API. Applications must declare the
+Coherence dependency explicitly. This requirement applies even if you do not enable safe drain.
+
+During development, use the https://central.sonatype.com/repository/maven-snapshots/[Sonatype snapshot repository].
+The runtime must provide both
+`CoherenceConfiguration.Builder.buildForManagedServer()` and `Coherence.shutdownManaged()`.
+See xref:core.adoc#coherence-spring-safe-drain[Drain a Storage Member on Shutdown] for configuration and recovery.
+
+The default and hardened CI runs use the same Coherence version on Java 21. The hardened run explicitly
+sets `coherence.security.mode=hardened` for Maven and child JVMs. A separate JVM verifies default hardening
+with the override absent. Both runs require every test to execute.
+
+=== Coherence Spring 5.0 compatibility
+
+The 5.0 line targets Java 17 bytecode with CE 26.04 on Java 17 or 21. The additional hardened runtime was
+CE 26.10 on Java 21. The commercial results below apply only to 5.0.
 
 [cols="2,1,4",options="header"]
 |===
 |Coherence runtime |Java |Role and evidence
-
-|CE {coherence-version}
-|17, 21
-|Supported default. Earlier full-reactor and packaged-consumer checks passed on both JDKs.
-
-|https://github.com/oracle/coherence/releases/tag/26.10[CE 26.10]
-|21
-|Additional hardened CI runtime. Requires Java 21 or later. Use the released artifacts for runtime checks.
 
 |Commercial 15.1.1.0.0 (build 118662; Maven `15.1.1-0-0`)
 |17, 21
@@ -57,23 +63,9 @@ The following runtime table applies to Coherence Spring 5.x.
 |===
 
 The commercial results cover the exact Grid Edition base releases above on macOS ARM64, retaining Java 17 product
-bytecode. Their Maven group ID is `com.oracle.coherence`. Coherence Spring 5.x supports commercial 15.1.1.0 on Java 17/21
+bytecode. Their Maven group ID is `com.oracle.coherence`. Coherence Spring 5.0 supports commercial 15.1.1.0 on Java 17/21
 and 26.1.0.0 on Java 21. These checks do not establish Oracle product certification or qualification of other patch levels,
 platforms or features specific to commercial editions.
-
-Coherence CE 26.10 enables hardened mode by default. Normal applications do not need to set
-`coherence.security.mode=hardened`. Required serialization permissions and security metadata still apply.
-
-The CE {coherence-version} reactor checks skip tests that require newer Coherence security APIs.
-The hardened CI lane selects released CE 26.10 and explicitly sets `coherence.security.mode=hardened` for Maven and
-child JVMs to pin the mode recorded by its audit. It rejects skipped tests. A separate fresh-JVM check clears mode
-overrides and verifies default hardening and rejection of an unpermitted payload before its deserialization callback.
-CI configuration alone does not establish a passing result. Earlier test results do not constitute final qualification
-of the Coherence Spring {coherence-spring-version} release artifacts.
-
-Java 17 bytecode does not remove a dependency's Java requirement. Use Java 21 when selecting CE 26.10.
-Select servlet containers and other providers that support the application's JDK. Spring Framework 7, Spring Boot 4,
-and `jakarta.*` namespaces alone do not establish commercial Coherence compatibility.
 
 [[compatibility-4]]
 === Coherence Spring 4.x commercial runtimes

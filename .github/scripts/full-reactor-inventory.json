@@ -141,6 +141,24 @@
         },
         {
           "report": "surefire-reports",
+          "name": "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests",
+          "cases": [
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#clientStopRespectsTheMemberShutdownPolicy",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#customServerRequiresSingleShutdownOwnership",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#explicitClientIgnoresServerPolicy",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#failedRefreshCleansUpManagedMembersWhenSpringSkipsLifecycleStop",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#inferredClientIgnoresServerPolicy",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#memberStopRespectsTheConfiguredShutdownScope",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#ordinaryShutdownRetainsTheDefaultPhase",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#plainSpringReadsTheEnvironmentBeforeCreatingTheMember",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#rejectsBadTimeoutBeforeRegisteringAMember",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#snapshotsMemberPolicyBeforeStartup",
+            "com.oracle.coherence.spring.configuration.CoherenceDrainConfigurationTests#startupTimeoutPreservesTheCauseAndStopsManagedMembers"
+          ],
+          "source": "coherence-spring-core/src/test/java/com/oracle/coherence/spring/configuration/CoherenceDrainConfigurationTests.java"
+        },
+        {
+          "report": "surefire-reports",
           "name": "com.oracle.coherence.spring.configuration.CoherenceNamedCacheConfigurationNamedMapAnnotationTests",
           "cases": [
             "com.oracle.coherence.spring.configuration.CoherenceNamedCacheConfigurationNamedMapAnnotationTests#shouldInjectAsyncNamedMapUsingFieldName",
@@ -1043,6 +1061,14 @@
         },
         {
           "report": "surefire-reports",
+          "name": "com.oracle.coherence.spring.boot.tests.CoherenceDrainProcessTests",
+          "cases": [
+            "com.oracle.coherence.spring.boot.tests.CoherenceDrainProcessTests#enforcesTheConfiguredDrainPolicyOnContextClose"
+          ],
+          "source": "coherence-spring-boot-starter/src/test/java/com/oracle/coherence/spring/boot/tests/CoherenceDrainProcessTests.java"
+        },
+        {
+          "report": "surefire-reports",
           "name": "com.oracle.coherence.spring.boot.tests.CoherencePropertyPrecedenceTests",
           "cases": [
             "com.oracle.coherence.spring.boot.tests.CoherencePropertyPrecedenceTests#testCoherencePropertyPrecedenceForSpringEnvironment"
@@ -1472,6 +1498,12 @@
       ]
     },
     {
+      "path": "samples/safe-drain-demo",
+      "artifact": "safe-drain-demo",
+      "name": "Coherence Spring Safe Drain Demo",
+      "suites": []
+    },
+    {
       "path": "samples/spring-session-demo",
       "artifact": "spring-session-demo-parent",
       "name": "Spring Session Demo - Parent",
@@ -1533,53 +1565,6 @@
       "suites": []
     }
   ],
-  "permitted_baseline_skips": [
-    {
-      "module": "coherence-spring-core",
-      "case": "com.oracle.coherence.spring.FixtureSerializationTests#rejectsUnlistedPayloadBeforeItsReadCallback",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-docs",
-      "case": "com.oracle.coherence.spring.doc.security.FixtureSerializationTests#rejectsUnlistedPayloadBeforeItsReadCallback",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-session",
-      "case": "com.oracle.coherence.spring.session.ExtendSessionCoherenceIndexedSessionRepositoryTests#rejectsAllowedButUnclassifiedNamedProcessorBeforeInvocation",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-session",
-      "case": "com.oracle.coherence.spring.session.ExtendSessionCoherenceIndexedSessionRepositoryTests#rejectsUnlistedSessionAttributeBeforeReadingIt",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-session",
-      "case": "com.oracle.coherence.spring.session.GrpcSessionCoherenceIndexedSessionRepositoryTests#rejectsAllowedButUnclassifiedNamedProcessorBeforeInvocation",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-session",
-      "case": "com.oracle.coherence.spring.session.GrpcSessionCoherenceIndexedSessionRepositoryTests#rejectsUnlistedSessionAttributeBeforeReadingIt",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-session",
-      "case": "com.oracle.coherence.spring.session.PofCoherenceIndexedSessionRepositoryTests#rejectsAllowedButUnclassifiedNamedProcessorBeforeInvocation",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "coherence-spring-session",
-      "case": "com.oracle.coherence.spring.session.PofCoherenceIndexedSessionRepositoryTests#rejectsUnlistedSessionAttributeBeforeReadingIt",
-      "message_contains": "securityPolicyAvailable"
-    },
-    {
-      "module": "samples/cachestore-demo/coherence-spring-cachestore-demo-app",
-      "case": "com.oracle.coherence.spring.example.PersonSerializationTests#permitsOnlyTheSamplePayloadWithoutExecutablePermission",
-      "message_contains": "securityPolicyAvailable"
-    }
-  ],
   "required_cachestore_cases": [
     "com.oracle.coherence.spring.example.CacheStoreDemoIT#shouldGetPersonInDB",
     "com.oracle.coherence.spring.example.CacheStoreDemoIT#shouldCreatePerson",
@@ -1587,6 +1572,30 @@
     "com.oracle.coherence.spring.example.CacheStoreDemoIT#shouldNotGetPersonNotInDB"
   ],
   "child_jvms": [
+    {
+      "role": "safe-drain-first",
+      "command": "com.oracle.coherence.spring.boot.tests.DrainMember first",
+      "cluster": null,
+      "cluster_prefix": "SpringDrain-",
+      "count": 1,
+      "source": "coherence-spring-boot-starter/src/test/java/com/oracle/coherence/spring/boot/tests/CoherenceDrainProcessTests.java"
+    },
+    {
+      "role": "safe-drain-spring",
+      "command": "com.oracle.coherence.spring.boot.tests.DrainMember spring",
+      "cluster": null,
+      "cluster_prefix": "SpringDrain-",
+      "count": 1,
+      "source": "coherence-spring-boot-starter/src/test/java/com/oracle/coherence/spring/boot/tests/CoherenceDrainProcessTests.java"
+    },
+    {
+      "role": "safe-drain-second",
+      "command": "com.oracle.coherence.spring.boot.tests.DrainMember second",
+      "cluster": null,
+      "cluster_prefix": "SpringDrain-",
+      "count": 1,
+      "source": "coherence-spring-boot-starter/src/test/java/com/oracle/coherence/spring/boot/tests/CoherenceDrainProcessTests.java"
+    },
     {
       "role": "coherence",
       "command": "com.oracle.bedrock.runtime.java.JavaApplicationRunner com.tangosol.net.Coherence",

@@ -32,8 +32,7 @@ implementation("com.oracle.coherence.spring:coherence-spring-core:{coherence-spr
 
 Next you also need to add the version of Coherence that your application will use. Coherence Spring does not bring in
 Oracle Coherence as a transitive dependency. The supported default for Coherence Spring {coherence-spring-version} is
-Coherence CE {coherence-version} on Java 17 or Java 21. See xref:overview.adoc#compatibility[Compatibility] for supported
-commercial versions, additional CI runtimes and qualification limits.
+Coherence CE {coherence-version} on Java 21. See xref:overview.adoc#compatibility[Compatibility] for runtime requirements.
 Add Coherence CE explicitly:
 
 .Oracle Coherence CE Dependency
@@ -69,12 +68,77 @@ part of a Coherence Session.
 By default, Coherence will start a single Session configured to use the default Coherence configuration file. This
 behavior can easily be configured using traditional Coherence using system properties or using dedicated configuration.
 
+[[coherence-spring-safe-drain]]
+== Drain a Storage Member on Shutdown
+
+Use safe drain when a Spring application stores partitioned data. Before the application
+closes, Coherence transfers the member's primary and backup partitions to eligible storage
+members. With one backup, keep at least two eligible storage members running after the
+departing member leaves. Placement rules and available capacity can require more.
+
+Use Coherence 27.01 or later and Java 21 or later. Use the same Coherence version for the
+cluster and application. Clients ignore the server setting.
+
+=== Configure a Spring Framework Application
+
+Enable Coherence with `@EnableCoherence` and supply `coherence.server.drain.timeout`
+before the application context starts. For example, add this setting to a property source
+loaded by Spring.
+
+[source,properties]
+----
+coherence.server.drain.timeout=2m
+----
+
+You can also use `-Dcoherence.server.drain.timeout=2m` or set
+`COHERENCE_SERVER_DRAIN_TIMEOUT=2m`. Use Coherence duration units, such as `500ms`,
+`30s`, or `2m`. The valid range is one millisecond through seven days. Omit the setting
+for ordinary shutdown. Zero and malformed values fail startup. Changing the property
+after the member is created does not change its policy.
+
+The default configurer selects the member or client role before it builds the configuration.
+If you supply your own `CoherenceConfigurer`, build a draining member's configuration with
+`buildForManagedServer()` and hand the same instance to `CoherenceServer`. The following
+fragment shows the construction step. An explicit Java timeout takes precedence over
+the external property.
+
+[source,java]
+----
+var configuration = CoherenceConfiguration.builder()
+        .withDrainOnShutdown(Duration.ofMinutes(2))
+        .buildForManagedServer();
+var member = Coherence.clusterMember(configuration);
+var server = new CoherenceServer(member);
+----
+
+=== Order Shutdown and Recover from a Timeout
+
+For a draining member, Spring initiates shutdown. Coherence disables its independent
+bootstrap hook. On context close, `CoherenceServer` stops synchronously at
+`Integer.MIN_VALUE`. Give components that need caches a higher `SmartLifecycle` phase
+so they finish their work first. Spring waits for `Coherence.shutdownManaged()` to
+complete before destroying beans. Do not defer cache-dependent work to `@PreDestroy`.
+
+The timeout limits one drain attempt. If evacuation fails, the member keeps serving
+storage and shutdown can wait indefinitely. Repeated stop notifications do not retry
+the attempt. Keep an administrative path available outside the stopping application.
+Restore eligible storage capacity and explicitly resume the retained drain, or have an
+authorized thread call `member.shutdown()` to retry. Coherence rechecks readiness before
+closing. If the application can postpone shutdown, call `member.shutdown()` and wait for
+success before closing the context.
+
+A process manager can still force termination. For Kubernetes scale-in, drain before
+Pod deletion if a failed drain must prevent removal. Spring's lifecycle timeout cannot
+make forced termination safe.
+
+See xref:spring-boot.adoc#spring-boot-safe-drain[Configure safe drain in Spring Boot]
+for the YAML configuration and runnable example.
+
 [[coherence-spring-botstrap-with-default-session]]
 == Using the Default Session
 
-The main building block for setting up Coherence for Spring is the `@EnableCoherence` annotation. This annotation will
-import the `CoherenceSpringConfiguration` class under the covers. Therefore, you can alternatively also declare
-`@Import(CoherenceSpringConfiguration.class)` instead.
+Use `@EnableCoherence` to import both the Coherence configuration and the registrar that
+connects Coherence to the Spring environment.
 
 In most use-cases, only a single Coherence Session is expected to be used. Therefore, without providing any further
 configuration the default session is configured using the embedded default configuration file. This results in the application

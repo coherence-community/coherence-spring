@@ -46,19 +46,19 @@ class ConsumerReleaseTests(unittest.TestCase):
     def test_outer_guard_requires_consistent_release_evidence(self):
         self.exercise('guard')
 
-    def test_consistent_release21_bytes_and_hashes_cannot_qualify_release17(self):
+    def test_consistent_release17_bytes_and_hashes_cannot_qualify_release21(self):
         fixture = strict.ConsumerEvidenceTests('test_complete_independent_contract_passes')
         self.addCleanup(fixture.doCleanups)
         fixture.setUp()
         self.assertEqual(fixture.collect()['issues'], [])
-        # Make a coherent release21 result, including fresh matching artifact hashes.
+        # Make a coherent release17 result, including fresh matching artifact hashes.
         # The strict collector must reject the target itself, independently of drift.
         outer_path = fixture.target / 'consumer-evidence/outer-artifacts.properties'
         outer = load_properties(outer_path)
         for field, original in list(outer.items()):
             if field.startswith('com.oracle.coherence.spring:') and field.endswith('.jar.source'):
                 with zipfile.ZipFile(original, 'w') as jar:
-                    jar.writestr('example/Class.class', b'\xca\xfe\xba\xbe\0\0\0A')
+                    jar.writestr('example/Class.class', b'\xca\xfe\xba\xbe\0\0\0\x3d')
         for field, original in list(outer.items()):
             if field.endswith('.jar.source'):
                 outer[field.replace('.source', '.sha256')] = digest(Path(original))
@@ -69,11 +69,11 @@ class ConsumerReleaseTests(unittest.TestCase):
         fixture.props(outer_path, outer)
         evidence = load_properties(fixture.evidence_path)
         evidence.update({k: v for k, v in outer.items() if k in evidence and k.endswith('.sha256')})
-        evidence['consumer.release'] = '21'
+        evidence['consumer.release'] = '17'
         fixture.props(fixture.evidence_path, evidence)
         issues = fixture.collect()['issues']
-        self.assertTrue(any('consumer.release != 17' in issue for issue in issues), issues)
-        self.assertTrue(any('expected release-17 bytecode' in issue for issue in issues), issues)
+        self.assertTrue(any('consumer.release != 21' in issue for issue in issues), issues)
+        self.assertTrue(any('expected release-21 bytecode' in issue for issue in issues), issues)
         self.assertFalse(any('drift' in issue for issue in issues), issues)
 
 

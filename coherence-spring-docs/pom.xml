@@ -13,7 +13,7 @@
 	<parent>
 		<groupId>com.oracle.coherence.spring</groupId>
 		<artifactId>coherence-spring-parent</artifactId>
-		<version>5.0.0</version>
+		<version>5.1.0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>coherence-spring-docs</artifactId>
@@ -30,25 +30,25 @@
 		<dependency>
 			<groupId>com.oracle.coherence.spring</groupId>
 			<artifactId>coherence-spring-core</artifactId>
-			<version>5.0.0</version>
+			<version>5.1.0-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.oracle.coherence.spring</groupId>
 			<artifactId>coherence-spring-data</artifactId>
-			<version>5.0.0</version>
+			<version>5.1.0-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.oracle.coherence.spring</groupId>
 			<artifactId>coherence-spring-boot-starter</artifactId>
-			<version>5.0.0</version>
+			<version>5.1.0-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>com.oracle.coherence.spring</groupId>
 			<artifactId>coherence-spring-session</artifactId>
-			<version>5.0.0</version>
+			<version>5.1.0-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
@@ -205,7 +205,7 @@
 							<attach>false</attach>
 							<quiet>true</quiet>
 							<links>
-								<link>https://docs.oracle.com/javase/17/docs/api/</link>
+								<link>https://docs.oracle.com/javase/21/docs/api/</link>
 								<link>https://docs.spring.io/spring-framework/docs/${org.springframework.version}/javadoc-api/</link>
 							</links>
 							<bottom>

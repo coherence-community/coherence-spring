@@ -52,7 +52,7 @@ the outer build's hash. For WAR timeout defaults, neither a container timeout no
 Run from the repository root, with `JAVA_HOME` and `PATH` selected explicitly:
 
 ```sh
-./mvnw -B -ntp -Pjdk17 -Dmaven.test.failure.ignore=false \
+./mvnw -B -ntp -Pjdk21 -Dmaven.test.failure.ignore=false \
   -pl coherence-spring-session-boot-starter -am clean verify
 ```
 
@@ -63,19 +63,19 @@ after packaging, which lets the WAR test deploy the actual built archive.
 `invoker:run` propagates failures; a source-launched Java guard checks the exact
 fixture inventory at initialize and exact method/report/evidence inventory at
 verify. Missing fixtures, tests, reports, failures and skips are fatal. Java source
-launch requires the project's Java 17 baseline and adds no starter classes.
+launch requires the project's Java 21 baseline and adds no starter classes.
 
 The same focused command on Windows PowerShell (with an installed JDK and Maven
 wrapper prerequisites) is:
 
 ```powershell
-$env:JAVA_HOME = 'C:\Java\jdk-17'
+$env:JAVA_HOME = 'C:\Java\jdk-21'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
-.\mvnw.cmd -B -ntp -Pjdk17 -Dmaven.test.failure.ignore=false `
+.\mvnw.cmd -B -ntp -Pjdk21 -Dmaven.test.failure.ignore=false `
   -pl coherence-spring-session-boot-starter -am clean verify
 ```
 
-Repeat on JDK 21 with `-Pjdk17` and `-Pjdk21` to cover both supported targets.
+Use JDK 21 for both Maven and the test JVMs.
 For the bounded consumer-only run, add `-DskipTests`: this skips outer unit tests
 while the independent consumers still run all ten fixtures/nineteen methods.
 Do not narrow `invoker.test` for suite qualification. Run the focused path
@@ -129,11 +129,8 @@ qualification. Nested Failsafe has fatal failures and no-test behavior explicitl
 configured.
 
 The outer build passes product/Boot/Coherence versions and group, release,
-`java.home` and the requested security mode explicitly. The default and `-Pjdk17`
-select compiler release 17 (class major 61). With JDK 21 selected, `-Pjdk21`
-selects release 21 (major 65); JDK 21 with `-Pjdk17` still produces major 61.
-For an ordinary release-21 consumer run, use the same command above with
-`-Pjdk21` and JDK 21 in `JAVA_HOME`/`PATH`.
+`java.home` and the requested security mode explicitly. The default build selects
+compiler release 21 (class major 65).
 
 `Contract` requires a declared supported release (`17` or `21`), matching the
 nested `maven.compiler.release` and the outer build's separately recorded
@@ -146,8 +143,7 @@ dependency graphs and JAR/POM bytes. An unset security mode remains absent; an e
 `-Dcoherence.security.mode=hardened` becomes a test JVM argument. Nothing changes
 production security or serialization permissions.
 
-For a hardened Coherence 26.10 run, use
-`-Pjdk17 -Dcoherence.version=26.10` on JDK 21. Hardened mode is the runtime default.
+Coherence 27.01 enables hardened mode by default.
 The CI qualification runner sets the mode property explicitly to pin its audited value;
 ordinary consumer runs do not require it. Invoker installs the run's exact resolved bytes; the freeze step records
 and copies their JAR/POM identities. Nested settings mirror every remote repository
@@ -168,16 +164,10 @@ compatibility with recorded bytes; fresh published-snapshot CI remains separate.
 The local runner disables optional Cloud Config lookup in outer context tests;
 the packaged integration still starts and verifies its real native loopback server.
 
-The strict release-qualification matrix is separate from ordinary selected-release
-runs. `.github/scripts/full_reactor.py` always selects `-Pjdk17`, including on
-JDK 21, and `consumer_evidence.py` requires release 17 / major 61. A successful
-`-Pjdk21` run demonstrates ordinary profile support and cannot qualify that
-release-17 matrix. The default Java 17 and Coherence 26.04 remain unchanged.
-
-CI script regressions (`python3 -m unittest discover -s .github/scripts -p 'test_*.py'`) include real compiler/class/JAR checks, declaration/runtime and outer
-guard negative controls, and a coherent release-21 result rejected by the strict
-qualification collector. Run with `JAVA_HOME`/`PATH` on both JDKs; JDK 21 exercises
-both compiler targets, while JDK 17 verifies that release 21 cannot execute there.
+The full reactor and packaged consumer checks require release 21 (major 65).
+Run the helper tests on JDK 21 with `python3 -m unittest discover -s .github/scripts -p 'test_*.py'`.
+They verify the compiler output, reject inconsistent declarations, and confirm that
+a Java 17 artifact fails qualification even when its hash matches the evidence.
 
 ## Evidence contract v1
 

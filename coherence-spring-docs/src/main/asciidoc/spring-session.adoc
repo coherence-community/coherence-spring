@@ -48,7 +48,7 @@ dependencies {
 ----
 ====
 
-NOTE: The supported default for Spring Session is Coherence CE {coherence-version} on Java 17 or Java 21. Declare the
+NOTE: The supported default for Spring Session is Coherence CE {coherence-version} on Java 21. Declare the
 Coherence dependency explicitly; Coherence Spring does not supply it transitively. See
 xref:overview.adoc#compatibility[Compatibility] for additional test versions and qualification limits.
 
@@ -390,7 +390,7 @@ require an authenticated user using the session cookie or the `username` and `pa
 .Build the web application and its prerequisites
 [source,shell,indent=1,subs="verbatim,quotes,attributes"]
 ----
-$ ./mvnw -Pjdk17 -pl :spring-session-demo-app -am clean install
+$ ./mvnw -pl :spring-session-demo-app -am clean install
 ----
 
 Now we are ready to run the application. Let's launch 2 instances, one listening on the pre-configured port
@@ -412,13 +412,13 @@ Coherence instance as a Coherence*Extend client.
 .Build the Coherence Server instance
 [source,shell,indent=1,subs="verbatim,quotes,attributes"]
 ----
-$ ./mvnw -Pjdk17 -pl :spring-session-demo-server -am clean install
+$ ./mvnw -pl :spring-session-demo-server -am clean install
 ----
 
 .Build the Application instance
 [source,shell,indent=1,subs="verbatim,quotes,attributes"]
 ----
-$ ./mvnw -Pjdk17 -pl :spring-session-demo-app -am clean install
+$ ./mvnw -pl :spring-session-demo-app -am clean install
 ----
 
 Now we are ready to run the application. We will activate the `coherence-client` Spring Boot profile as well:
@@ -509,7 +509,7 @@ Coherence Spring source code repository:
 .Build the Coherence Server instance
 [source,shell,indent=1,subs="verbatim,quotes,attributes"]
 ----
-$ ./mvnw -Pjdk17 -pl :spring-session-demo-server -am clean install
+$ ./mvnw -pl :spring-session-demo-server -am clean install
 ----
 
 Next, we will build the client application:
@@ -517,7 +517,7 @@ Next, we will build the client application:
 .Build the Client Application
 [source,shell,indent=1,subs="verbatim,quotes,attributes"]
 ----
-$ ./mvnw -Pjdk17 -pl :spring-session-demo-war -am clean install
+$ ./mvnw -pl :spring-session-demo-war -am clean install
 ----
 
 The Coherence-specific configuration of the client is fairly straight-forward and mostly
@@ -596,7 +596,7 @@ include::{sources-root-samples}/spring-session-demo/tomcat/spring-session-demo.x
 ----
 
 Use an initialized Tomcat 11 installation with the standard `Catalina` engine, `localhost` host and `webapps`
-appBase. Stop that instance before copying these files. Run from the repository root with Java 17 or 21 selected:
+appBase. Stop that instance before copying these files. Run from the repository root with Java 21 selected:
 
 .Deploy WAR file to Tomcat {tomcat-version}
 [source,shell,indent=1,subs="verbatim,quotes,attributes"]
@@ -638,7 +638,7 @@ curl -i -b war-cookie.txt http://localhost:8080/spring-session-demo/hello
 The first response must return `Set-Cookie: SESSION=...` with `Path=/spring-session-demo`; the three pages show
 `Counter: 1`, `Counter: 2` and `Counter: 3` under the same session. Use Ctrl-C in the Tomcat terminal to stop it.
 
-NOTE: This configured deployment is validated on Java 17/21 with Tomcat 11.0.26, Spring Session 4.0.5 and Coherence
+NOTE: Coherence Spring 5.0 tested this deployment on Java 17/21 with Tomcat 11.0.26, Spring Session 4.0.5 and Coherence
 26.04, using the real JSP WAR and a separate POF storage server. The default Tomcat deployment remains affected.
 The setting is specific to Tomcat's servlet-forward handling; it does not establish behavior on other servlet
 containers. The Boot application's Java-serialization login/session path above is validated separately.

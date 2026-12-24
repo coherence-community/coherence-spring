@@ -17,6 +17,12 @@
 The following sections outline Coherence Spring project changes in
 reverse chronological order.
 
+=== Version 5.1.0-SNAPSHOT
+
+* Requires Java 21 and Coherence 27.01 or later. The development build uses `27.01-SNAPSHOT`.
+* Spring-managed storage members can drain before shutdown. Set `coherence.server.drain.timeout`
+  to limit each evacuation attempt. Spring waits for recovery if an attempt fails.
+
 === Version 5.0.0
 
 Changes since https://github.com/coherence-community/coherence-spring/releases/tag/v4.3.1[Version 4.3.1]:

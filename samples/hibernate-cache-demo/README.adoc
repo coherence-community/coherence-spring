@@ -10,7 +10,7 @@ Run the packaged cache regression from the repository root:
 
 [source,shell]
 ----
-./mvnw -Pjdk17 -pl samples/hibernate-cache-demo -am verify
+./mvnw -pl samples/hibernate-cache-demo -am verify
 ----
 
 `HibernateCacheIT` extracts the production Boot archive and launches a separate
@@ -25,14 +25,12 @@ concurrency or stale-cache correctness.
 
 Coherence Hibernate 4.1.0 is the required provider baseline. The v7 adapter packages
 `META-INF/coherence/security-config.xml` with executable processor and cache
-payload declarations for hardened Coherence 26.10. Application-specific values
+payload declarations for hardened Coherence. Application-specific values
 may need additional permissions. Earlier provider versions are outside the
 current compatibility and qualification scope. Metadata inspection alone does
 not establish runtime qualification; run the packaged regression for the selected
 artifacts.
 
-The supported default is Coherence 26.04 on Java 17 or Java 21. To test hardened Coherence 26.10,
-use Java 21 and add `-Dcoherence.version=26.10` to the command above. Hardened mode is the runtime default;
-no mode property is required. `-Pjdk17` retains the Java 17 bytecode target. See the
+Use Java 21 and the default Coherence dependency. Hardened mode is the default. See the
 link:../../coherence-spring-docs/src/main/asciidoc/overview.adoc#compatibility[compatibility section] for test scope and
 released-runtime qualification limits.

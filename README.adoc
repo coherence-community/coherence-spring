@@ -1,4 +1,5 @@
 :main-release-version: 5.0.0
+:development-version: 5.1.0-SNAPSHOT
 :4x-release-version: 4.3.1
 :website: https://spring.coherence.community/
 :3x-release-version: 3.4.0
@@ -41,24 +42,24 @@ Development snapshots use the https://central.sonatype.com/repository/maven-snap
 
 [width="75%", cols="1,1,1,1,1,1,^1,1"]
 |===
-|Coherence Spring | Java            | Coherence CE | Commercial Edition^*^  | Spring| Boot    | Jakarta | Git Branch
+|Coherence Spring | Java            | Coherence CE | Commercial Edition^*^  | Spring| Boot    | Jakarta | Branch or Tag
 
-|*5.x* ({main-release-version} baseline) | `17`, `21` | `26.04` | `15.1.1.0`, `26.1.0.0` | `7.x` | `4.x` | ✔ | `main`
+|*5.1* ({development-version}) | `21` | `27.01-SNAPSHOT` | Requires the 27.01 lifecycle API | `7.x` | `4.x` | ✔ | `main`
+|*5.0* ({main-release-version} baseline) | `17`, `21` | `26.04` | `15.1.1.0`, `26.1.0.0` | `7.x` | `4.x` | ✔ | v{main-release-version}
 |*4.x* (maintenance) | `17`, `21`   | `25.03`     | `15.1.1.0`; `26.1.0.0` with `compatibility` | `6.x` | `3.5.x` | ✔ | `4.x`
 |*3.x* (maintenance) | `11`, `17`, `21`| `22.06`  | `14.1.2`, `14.1.1.2206` | `5.x` | `2.x`   |         | `3.x`
 |===
 
-Coherence CE `26.04` is the default runtime dependency for Coherence Spring `{main-release-version}` on Java 17 and
-Java 21. Coherence Spring targets Java 17 bytecode. Earlier full-reactor and packaged-consumer checks passed with
-CE `26.04` on both JDKs. Final release-artifact qualification remains a separate step.
+The `{development-version}` build uses Java 21 and Coherence CE `27.01-SNAPSHOT`.
+Run `./mvnw -U clean verify` to refresh the snapshot and run the full build.
 
-The additional hardened CI lane selects released CE `26.10` on Java 21. CE `26.10` requires Java 21 or later.
-It enables hardened mode by default; applications do not need an explicit mode property. See the reference guide's
-link:coherence-spring-docs/src/main/asciidoc/overview.adoc#compatibility[compatibility section] for the test scope.
+The link:samples/safe-drain-demo/README.adoc[Safe Drain Demo] shows how Spring Boot can evacuate a storage member
+before it exits. This opt-in feature requires Coherence 27.01 or later and Java 21 or later.
+See link:coherence-spring-docs/src/main/asciidoc/core.adoc#coherence-spring-safe-drain[the lifecycle and recovery guide].
 
-NOTE: Coherence Spring `5.x` supports commercial Oracle Coherence `15.1.1.0` on Java 17/21 and `26.1.0.0` on Java 21.
-See the reference guide's compatibility section linked above for the exact Grid Edition base builds, expected skips
-and local qualification limits. Local qualification does not establish Oracle product certification.
+See the link:coherence-spring-docs/src/main/asciidoc/overview.adoc#compatibility[compatibility section]
+for the 5.1 requirements and the separate 5.0 commercial qualification results.
+
 The commercial editions listed for `3.x` retain that line's existing compatibility guidance.
 
 Coherence Spring `4.x` supports commercial `15.1.1.0` on Java 17/21 without an additional security-mode setting.
@@ -68,8 +69,7 @@ the `4.x` integration graph. See the reference guide's
 link:coherence-spring-docs/src/main/asciidoc/overview.adoc#compatibility-4[4.x commercial compatibility section]
 for the tested source revision, builds and scope.
 
-Development for Coherence Spring 5.x takes place on `main`. The `4.x` and `3.x` branches maintain the older release lines.
-The planned tag for Coherence Spring `{main-release-version}` is `v{main-release-version}`.
+Development for Coherence Spring 5.1 takes place on `main`. The `4.x` and `3.x` branches maintain the older release lines.
 
 Applications moving from Coherence Spring 4.x should follow the
 link:coherence-spring-docs/src/main/asciidoc/upgrade-5.adoc[Coherence Spring 5.x upgrade guide]. It covers the Spring 7
@@ -79,8 +79,8 @@ and Boot 4 baselines, Boot's modular dependencies, optional integrations, source
 
 In order to get started quickly, please read the reference guide as it provides a detailed
 https://spring.coherence.community/{main-release-version}/refdocs/reference/htmlsingle/index.html#quickstart[Quickstart chapter] (v{main-release-version}).
-For the `{main-release-version}` baseline, use the
-link:coherence-spring-docs/src/main/asciidoc/quickstart.adoc[5.x Quick Start] and the upgrade guide linked above.
+For the development branch, use the
+link:coherence-spring-docs/src/main/asciidoc/quickstart.adoc[5.1 Quick Start] and the upgrade guide linked above.
 
 Through the reference documentation we will also refer to various demo and sample applications. Those are part of this
 repository, and you can find those in the
@@ -92,7 +92,7 @@ https://github.com/coherence-community/coherence-spring/tree/main/samples[sample
 
 In order to build Coherence Spring, you need to have installed:
 
-- https://www.oracle.com/java/technologies/downloads/#java17[Java 17] (Java 21 is fine)
+- https://www.oracle.com/java/technologies/downloads/#java21[Java 21]
 - https://help.github.com/set-up-git-redirect[Git]
 
 === Check out sources
@@ -136,7 +136,7 @@ you may have to provide additional command line arguments:
 
 [source,bash]
 ----
-./mvnw clean package -pl coherence-spring-docs
+./mvnw clean package -pl coherence-spring-docs -am
 ----
 
 === Build the project website

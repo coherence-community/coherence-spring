@@ -75,16 +75,17 @@ Add the Maven dependency:
 <dependency>
   <groupId>com.oracle.coherence.spring</groupId>
   <artifactId>coherence-spring-data</artifactId>
-  <version>5.0.0</version>
+  <version>5.1.0-SNAPSHOT</version>
 </dependency>
 <dependency>
   <groupId>com.oracle.coherence.ce</groupId>
   <artifactId>coherence</artifactId>
-  <version>26.04</version>
+  <version>27.01-SNAPSHOT</version>
 </dependency>
 ----
 
-The example uses the current 5.x development coordinate. Use a published 5.x release when one is available, or build
-the snapshot locally from this repository. Coherence is an explicit dependency and is not brought in transitively.
+Use Java 21 and matching development builds from the
+https://central.sonatype.com/repository/maven-snapshots/[Sonatype snapshot repository]
+or your local Maven repository. Declare Coherence explicitly.
 
 See the main project https://github.com/coherence-community/coherence-spring[README] for details on licensing, getting help, contributing, or logging issues.

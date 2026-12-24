@@ -20,7 +20,7 @@ For example, a local cached exercise can use:
 ```bash
 export FULL_REACTOR_TRUSTED_MAVEN='/trusted/cache with spaces/apache-maven-3.9.9/bin/mvn'
 python3 .github/scripts/full_reactor.py --lane baseline \
-  --maven "$FULL_REACTOR_TRUSTED_MAVEN" --offline \
+  --maven "$FULL_REACTOR_TRUSTED_MAVEN" --offline --local-frozen \
   --repository '/trusted/disposable repository' --output '/trusted/fresh evidence'
 ```
 
@@ -40,32 +40,22 @@ record that exact home. A missing or changed manifest home fails qualification;
 the auditor does not resolve that field as a path. Standalone/replay callers
 must provide an absolute expected home from trusted run configuration, not read
 it from `invocation.json` or observed evidence. The current environment is not
-an implicit fallback. Existing runtime/consumer JDK, release-17, security-mode,
+an implicit fallback. Existing runtime/consumer JDK, release-21, security-mode,
 inventory and artifact checks still apply.
 
 ## Qualification lanes
 
-The manual `maven-simple.yml` workflow always runs `baseline` with Coherence 26.04
-on Java 17 and `hardened` with released Coherence 26.10 on Java 21. Both compile
-for Java 17. Coherence 26.10 enables hardening by default; applications do not need
-an explicit mode property. The hardened lane deliberately sets
-`coherence.security.mode=hardened` for Maven and child JVMs to pin the mode checked
-by the audit, and rejects every skipped test. The runner's `--lane` selects the
-Coherence version; the workflow matrix shows the same version in job metadata.
+The manual `maven-simple.yml` workflow runs `baseline` and `hardened` on JDK 21
+with Coherence `27.01-SNAPSHOT`. Both compile for Java 21 and require every test to run.
+The baseline uses the runtime default. The hardened lane pins `coherence.security.mode=hardened`
+for Maven and all child JVMs. A separate fresh JVM verifies the default without mode overrides.
+It must reject an unpermitted payload before its deserialization callback.
 
-After that lane passes, a separate fresh JVM runs `CheckDefaultSecurityMode.java`
-against the same released 26.10 core JAR. The workflow clears inherited JVM options
-and mode environment overrides. The check rejects an explicit mode property,
-requires effective hardening, and verifies that an unpermitted payload is rejected
-before its deserialization callback. Its version, JDK, JAR origin and result are
-retained in `qualification/default-security-mode.log`. It needs Java 21 and runs
-separately from the full reactor's explicit-mode JVM audit.
+The optional `requested` lane tests another Coherence version with the 27.01 lifecycle API.
+Online snapshot runs refresh dependencies with Maven `-U`. Use `--local-frozen` only for
+a local offline build against a prepared repository.
 
-The optional `requested` lane tests an additional version on Java 21 in hardened
-mode. Explicitly requested snapshots still discard cached Coherence snapshots
-and use Maven `-U`. The fixed 26.10 lane uses release artifacts.
-
-Run regressions with `JAVA_HOME` and `PATH` selecting each supported JDK:
+Run regressions with `JAVA_HOME` and `PATH` selecting JDK 21:
 
 ```bash
 python3 -B -m unittest discover -s .github/scripts -p 'test_*.py' -v
@@ -93,8 +83,8 @@ are retained when a fork exits or cannot respond. The caller writes a `stop`
 file in the output directory after Maven finishes. Use a fresh directory under
 a trusted parent, without other writers; this is a local/CI diagnostic tool.
 
-The PR workflow keeps both JDK jobs running when one fails and always attempts
-to upload the Maven log, UTC-stamped JVM inventories/thread dumps and Surefire
+The PR workflow runs on JDK 21 and always attempts to upload the Maven log,
+UTC-stamped JVM inventories, thread dumps and Surefire
 reports as `startup-jdk<version>-attempt<attempt>` artifacts, retained for seven
 days. Compare several dumps from the same PID before the five-minute startup
 timeout, especially `main`, `Coherence:default` and cluster/service threads.

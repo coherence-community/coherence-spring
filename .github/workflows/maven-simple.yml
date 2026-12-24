@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       coherence-version:
-        description: 'Optional additional version on JDK 21; baseline 26.04 and hardened 26.10 always run'
+        description: 'Optional additional Coherence 27.01+ version on JDK 21'
         required: false
-        default: '26.04'
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -17,14 +17,14 @@ jobs:
       matrix:
         include:
           - lane: baseline
-            java-version: 17
-            coherence-version: '26.04'
-            compiler-release: 17
+            java-version: 21
+            coherence-version: '27.01-SNAPSHOT'
+            compiler-release: 21
             security-mode: unset
           - lane: hardened
             java-version: 21
-            coherence-version: '26.10'
-            compiler-release: 17
+            coherence-version: '27.01-SNAPSHOT'
+            compiler-release: 21
             security-mode: hardened
     name: ${{ matrix.lane }} / JDK ${{ matrix.java-version }} / release ${{ matrix.compiler-release }} / ${{ matrix.security-mode }}
     runs-on: ubuntu-latest
@@ -34,13 +34,13 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/qualification"
           git rev-parse HEAD > "$RUNNER_TEMP/qualification/source-sha.txt"
-      - name: Validate qualification runner
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - name: Set up JDK ${{ matrix.java-version }}
         uses: actions/setup-java@v5.0.0
         with:
           distribution: 'temurin'
           java-version: ${{ matrix.java-version }}
+      - name: Validate qualification runner
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - name: Cache Maven packages
         uses: actions/cache@v4
         with:
@@ -59,8 +59,8 @@ jobs:
           set -euo pipefail
           env -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
             -u COHERENCE_SECURITY_MODE -u TANGOSOL_COHERENCE_SECURITY_MODE \
-            "$JAVA_HOME/bin/java" --source 17 \
-            --class-path "$HOME/.m2/repository/com/oracle/coherence/ce/coherence/26.10/coherence-26.10.jar" \
+            "$JAVA_HOME/bin/java" --source 21 \
+            --class-path "$HOME/.m2/repository/com/oracle/coherence/ce/coherence/27.01-SNAPSHOT/coherence-27.01-SNAPSHOT.jar" \
             .github/scripts/CheckDefaultSecurityMode.java \
             2>&1 | tee "$RUNNER_TEMP/qualification/default-security-mode.log"
       - name: Preserve reports and diagnostics
@@ -91,8 +91,8 @@ jobs:
           fi
   requested-version:
     # Preserve manual testing of additional versions.
-    if: github.repository_owner == 'coherence-community' && inputs.coherence-version != '' && inputs.coherence-version != '26.04' && inputs.coherence-version != '26.10'
-    name: Optional requested version / JDK 21 / release 17
+    if: github.repository_owner == 'coherence-community' && inputs.coherence-version != '' && inputs.coherence-version != '27.01-SNAPSHOT'
+    name: Optional requested version / JDK 21 / release 21
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -100,8 +100,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/qualification"
           git rev-parse HEAD > "$RUNNER_TEMP/qualification/source-sha.txt"
-      - name: Validate qualification runner
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - uses: actions/setup-java@v5.0.0
         with:
           distribution: 'temurin'

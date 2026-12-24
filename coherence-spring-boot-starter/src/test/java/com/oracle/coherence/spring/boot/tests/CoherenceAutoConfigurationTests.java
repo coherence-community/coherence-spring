@@ -8,6 +8,7 @@ package com.oracle.coherence.spring.boot.tests;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 
 import com.oracle.coherence.spring.CoherenceServer;
 import com.oracle.coherence.spring.annotation.CoherencePublisher;
@@ -58,7 +59,7 @@ public class CoherenceAutoConfigurationTests {
 					"coherence.ttl=0",
 					"java.net.preferIPv4Stack=true",
 					"coherence.wka=127.0.0.1",
-					"coherence.cluster=CoherenceAutoConfigurationTestsCluster"
+					"coherence.cluster=SpringAutoConfig-" + UUID.randomUUID()
 					)
 			.withInitializer(
 					(context) -> {

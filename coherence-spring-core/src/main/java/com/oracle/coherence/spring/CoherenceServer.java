@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013, 2024, Oracle and/or its affiliates.
+ * Copyright (c) 2013, 2026, Oracle and/or its affiliates.
  *
  * Licensed under the Universal Permissive License v 1.0 as shown at
  * https://oss.oracle.com/licenses/upl.
@@ -14,6 +14,7 @@ import java.util.concurrent.TimeoutException;
 import com.tangosol.coherence.config.Config;
 import com.tangosol.net.Coherence;
 import com.tangosol.net.NamedCache;
+import jakarta.annotation.PreDestroy;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
@@ -24,8 +25,9 @@ import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.SmartLifecycle;
 
 /**
- * Responsible for starting the default
- * {@link com.tangosol.net.Coherence} instance.
+ * Starts and stops the Spring-owned {@link Coherence} instance. When a member
+ * is configured to drain, the synchronous stop waits for evacuation and cleanup
+ * before Spring destroys beans. A failed drain can require explicit recovery.
  *
  * @author Gunnar Hillert
  * @since 3.0
@@ -35,12 +37,12 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 	private static final Log logger = LogFactory.getLog(CoherenceServer.class);
 
 	/**
-	 * Start up default of 60 seconds.
+	 * Default startup timeout in milliseconds.
 	 */
 	public static final long DEFAULT_STARTUP_TIMEOUT_MILLIS = 300_000;
 
 	/**
-	 * Start up default of 60 seconds.
+	 * System property that overrides the startup timeout in milliseconds.
 	 */
 	public static final String STARTUP_TIMEOUT_SYSTEM_PROPERTY = "coherence.spring.server.startup-timeout-millis";
 
@@ -53,6 +55,10 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 	 * The {@link com.tangosol.net.Coherence} instance to run.
 	 */
 	private final Coherence coherence;
+
+	private final boolean drainOnShutdown;
+
+	private volatile boolean shutdownPending;
 
 	/**
 	 * {@link Coherence} startup timeout in milliseconds.
@@ -67,6 +73,10 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 	 */
 	public CoherenceServer(Coherence coherence) {
 		this.coherence = coherence;
+		this.drainOnShutdown = drainsOnShutdown(coherence);
+		if (this.drainOnShutdown && coherence.getConfiguration().isShutdownHookEnabled()) {
+			throw new IllegalStateException("Use buildForManagedServer() to give Spring ownership of member drain");
+		}
 	}
 
 	/**
@@ -79,8 +89,18 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 	 *        specifies
 	 */
 	public CoherenceServer(Coherence coherence, Duration startupTimeout) {
-		this.coherence = coherence;
+		this(coherence);
 		this.startupTimeout = startupTimeout;
+	}
+
+	private static boolean drainsOnShutdown(Coherence coherence) {
+		return coherence.getMode().isClusterMember() && coherence.getConfiguration().getDrainTimeout().isPresent();
+	}
+
+	@Override
+	public int getPhase() {
+		// Stop after request handling and other lifecycle components that use caches.
+		return this.drainOnShutdown ? Integer.MIN_VALUE : SmartLifecycle.DEFAULT_PHASE;
 	}
 
 	@Override
@@ -102,7 +122,7 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 
 	@Override
 	public boolean isRunning() {
-		return this.coherence != null && this.coherence.isStarted();
+		return this.shutdownPending || (this.coherence != null && this.coherence.isStarted());
 	}
 
 	@Override
@@ -115,7 +135,8 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 
 	@Override
 	public void start() {
-		if (isRunning()) {
+		this.shutdownPending = this.drainOnShutdown;
+		if (this.coherence.isStarted()) {
 			return;
 		}
 		try {
@@ -125,8 +146,24 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 			if (ex instanceof InterruptedException) {
 				Thread.currentThread().interrupt();
 			}
-			throw new IllegalStateException(String.format("Oracle Coherence did not start "
-					+ "successfully within within the specified timeout period of %sms", this.startupTimeout), ex);
+			stopAfterStartupFailure(ex);
+			throw new IllegalStateException("Oracle Coherence did not start successfully within " + this.startupTimeout, ex);
+		}
+		catch (RuntimeException ex) {
+			stopAfterStartupFailure(ex);
+			throw ex;
+		}
+	}
+
+	private void stopAfterStartupFailure(Exception failure) {
+		// Failed bean initialization skips both lifecycle stop and bean destruction.
+		if (this.shutdownPending) {
+			try {
+				stop();
+			}
+			catch (RuntimeException ex) {
+				failure.addSuppressed(ex);
+			}
 		}
 	}
 
@@ -136,10 +173,29 @@ public class CoherenceServer implements InitializingBean, SmartLifecycle, Applic
 			logger.info("Stopping Coherence");
 		}
 
-		Coherence.closeAll();
+		if (this.drainOnShutdown) {
+			// Keep Spring's stop callback pending through recovery and shared cleanup.
+			this.coherence.shutdownManaged();
+			this.shutdownPending = false;
+		}
+		else if (Coherence.getInstances().stream().anyMatch(CoherenceServer::drainsOnShutdown)) {
+			// Closing a client must not start or retry an unrelated member's drain.
+			this.coherence.close();
+		}
+		else {
+			Coherence.closeAll();
+		}
 
 		if (logger.isInfoEnabled()) {
 			logger.info("Stopped Coherence");
+		}
+	}
+
+	@PreDestroy
+	void destroy() {
+		// A failed context refresh can skip SmartLifecycle.stop().
+		if (this.shutdownPending) {
+			stop();
 		}
 	}
 

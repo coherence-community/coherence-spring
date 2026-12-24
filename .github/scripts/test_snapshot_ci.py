@@ -95,47 +95,45 @@ class QualificationCiTests(unittest.TestCase):
         full_reactor.audit_runtime([maven], inventory, Path('/source'), lambda *args: None, issues)
         self.assertTrue(any('every inventoried child JVM' in issue for issue in issues))
 
-    def test_hardened_uses_release_and_propagates_mode(self):
+    def test_hardened_refreshes_snapshot_and_propagates_mode(self):
         call = self.invoke('hardened', '21')
         command, env = call.args[0], call.kwargs['env']
-        self.assertNotIn('-U', command)
+        self.assertIn('-U', command)
         self.assertNotIn('-nsu', command)
-        self.assertIn('-Pjdk17', command)
-        self.assertIn('-Dcoherence.version=26.10', command)
+        self.assertIn('-Pjdk21', command)
+        self.assertIn('-Dcoherence.version=27.01-SNAPSHOT', command)
         self.assertIn('-Dcoherence.security.mode=hardened', command)
         self.assertIn('-Dmaven.test.failure.ignore=false', command)
         self.assertEqual(env['JAVA_TOOL_OPTIONS'], '-Dcoherence.security.mode=hardened')
         self.assertEqual(command[-2:], ['clean', 'verify'])
         self.assertEqual(self.invocation['qualification_scope'], 'standard')
 
-    def test_baseline_retains_release_and_unset_mode(self):
-        call = self.invoke('baseline', '17')
-        self.assertIn('-Dcoherence.version=26.04', call.args[0])
-        self.assertIn('-Pjdk17', call.args[0])
-        self.assertNotIn('-U', call.args[0])
-        self.assertNotIn('JAVA_TOOL_OPTIONS', call.kwargs['env'])
+    def test_fixed_lanes_require_fresh_snapshots(self):
+        for lane in ('baseline', 'hardened'):
+            with self.subTest(lane=lane), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.invoke(lane, '21', ('--offline',))
 
     def test_requested_snapshot_refreshes(self):
-        call = self.invoke('requested', '21', ('--version', '26.11-SNAPSHOT'))
+        call = self.invoke('requested', '21', ('--version', '27.04-SNAPSHOT'))
         self.assertIn('-U', call.args[0])
-        self.assertIn('-Dcoherence.version=26.11-SNAPSHOT', call.args[0])
+        self.assertIn('-Dcoherence.version=27.04-SNAPSHOT', call.args[0])
 
-    def test_jdk21_default_baseline_retains_release_unset_mode_and_fatal_tests(self):
-        call = self.invoke('baseline21', '21')
+    def test_baseline_refreshes_snapshot_with_unset_mode_and_fatal_tests(self):
+        call = self.invoke('baseline', '21')
         command, env = call.args[0], call.kwargs['env']
-        self.assertIn('-Dcoherence.version=26.04', command)
-        self.assertIn('-Pjdk17', command)
+        self.assertIn('-Dcoherence.version=27.01-SNAPSHOT', command)
+        self.assertIn('-Pjdk21', command)
         self.assertIn('-Dmaven.test.failure.ignore=false', command)
-        self.assertNotIn('-U', command)
+        self.assertIn('-U', command)
         self.assertNotIn('-Dcoherence.security.mode=hardened', command)
         self.assertNotIn('JAVA_TOOL_OPTIONS', env)
         self.assertEqual(command[-2:], ['clean', 'verify'])
 
     def test_fixed_lanes_reject_wrong_jdk_and_version_override(self):
-        for lane, java, extra in [('baseline', '21', ()), ('baseline21', '17', ()),
-                                  ('baseline21', '21', ('--version', '26.10')),
+        for lane, java, extra in [('baseline', '17', ()),
+                                  ('baseline', '21', ('--version', '26.10')),
                                   ('hardened', '17', ()),
-                                  ('hardened', '21', ('--version', '26.11-SNAPSHOT'))]:
+                                  ('hardened', '21', ('--version', '27.04-SNAPSHOT'))]:
             with self.subTest(lane=lane, java=java, extra=extra), \
                     contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
                 self.invoke(lane, java, extra)
@@ -143,11 +141,11 @@ class QualificationCiTests(unittest.TestCase):
 
     def test_snapshot_cannot_claim_latest_offline(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
-            self.invoke('requested', '21', ('--version', '26.11-SNAPSHOT', '--offline'))
+            self.invoke('requested', '21', ('--version', '27.04-SNAPSHOT', '--offline'))
         self.assertEqual(failure.exception.code, 2)
 
     def test_frozen_local_snapshot_is_explicit_offline_and_propagates_provider(self):
-        call = self.invoke('requested', '21', ('--version', '26.11-SNAPSHOT', '--local-frozen', '--offline',
+        call = self.invoke('requested', '21', ('--version', '27.04-SNAPSHOT', '--local-frozen', '--offline',
                            '--repository', '/task/repository', '--hibernate-version', '4.1.0'))
         command, env = call.args[0], call.kwargs['env']
         self.assertIn('-o', command)
@@ -158,7 +156,7 @@ class QualificationCiTests(unittest.TestCase):
         self.assertEqual(self.invocation['qualification_scope'], 'local-frozen-offline')
         self.assertEqual(self.invocation['hibernate_version'], '4.1.0')
         self.assertEqual(env['JAVA_TOOL_OPTIONS'], '-Dcoherence.security.mode=hardened')
-        self.assertIn('-Pjdk17', command)
+        self.assertIn('-Pjdk21', command)
 
     def test_local_frozen_requires_isolation_and_offline_and_safe_provider(self):
         for extra in [('--local-frozen',), ('--local-frozen', '--offline'),
@@ -168,18 +166,15 @@ class QualificationCiTests(unittest.TestCase):
             with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.invoke('hardened', '21', extra)
 
-    def test_hardened_rejects_even_permitted_security_api_skips(self):
-        inventory = {'permitted_baseline_skips': [
-            {'module': 'session', 'case': 'SecurityTest#rejectsUnknownClass',
-             'message_contains': 'security API unavailable'}]}
+    def test_qualification_rejects_skipped_tests(self):
         cases = [{'module': 'session', 'class': 'SecurityTest', 'name': 'rejectsUnknownClass',
                   'result': 'skipped', 'message': 'security API unavailable'}]
         issues = []
-        full_reactor.audit_skips(cases, inventory, 'hardened', issues)
-        self.assertEqual(issues, ['Unexpected security API skips'])
+        full_reactor.audit_skips(cases, issues)
+        self.assertEqual(issues, ["Unexpected skipped tests: ['SecurityTest#rejectsUnknownClass']"])
 
     def test_offline_baseline_propagates_to_independent_maven_launchers(self):
-        call = self.invoke('baseline', '17', ('--offline',))
+        call = self.invoke('baseline', '21', ('--offline', '--local-frozen', '--repository', '/task/repo'))
         self.assertEqual(call.kwargs['env']['MAVEN_ARGS'], '-o')
         self.assertNotIn('JAVA_TOOL_OPTIONS', call.kwargs['env'])
 
@@ -278,7 +273,7 @@ class SecurityBoundaryTests(unittest.TestCase):
                 patch.dict(os.environ, {'JAVA_HOME': str(self.home), 'FULL_REACTOR_TRUSTED_MAVEN': trusted}), \
                 patch('sys.argv', argv), \
                 patch.object(full_reactor.subprocess, 'check_output',
-                             return_value='java.specification.version = 17\n') as probe, \
+                             return_value='java.specification.version = 21\n') as probe, \
                 patch.object(full_reactor.subprocess, 'Popen', side_effect=launch) as popen, \
                 patch.object(full_reactor.threading, 'Thread'), \
                 patch.object(full_reactor, 'audit', return_value=False) as audit:
@@ -310,11 +305,11 @@ class SecurityBoundaryTests(unittest.TestCase):
         cached = self.executable(self.source / 'cached Maven;$(echo evidence) "quoted"/bin/mvn')
         self.assert_rejected_before_subprocess(maven=cached)
         self.assertEqual(self.invoke(maven=cached, trusted=str(cached),
-                                    extra=('--offline', '--repository', str(self.source / 'local cache'))), 0)
+                                    extra=('--offline', '--local-frozen', '--repository', str(self.source / 'local cache'))), 0)
         command = self.launch.call_args.args[0]
         self.assertEqual(command[0], str(cached))
         self.assertIn('-o', command)
-        self.assertIn('-Pjdk17', command)
+        self.assertIn('-Pjdk21', command)
         self.assertEqual(self.launch.call_args.kwargs['env']['MAVEN_ARGS'], '-o')
         self.assertEqual(self.initial_manifest['command'], command)
         self.assertEqual(self.final_manifest['command'], command)
@@ -460,7 +455,7 @@ class RunnerFailureTests(unittest.TestCase):
             argv = ['full_reactor.py', '--lane', 'baseline', '--output', str(output)]
             with patch.object(full_reactor, 'ROOT', source), \
                     patch.dict(os.environ, {'JAVA_HOME': '/test/jdk'}), patch('sys.argv', argv), \
-                    patch.object(full_reactor.subprocess, 'check_output', return_value='java.specification.version = 17\n'), \
+                    patch.object(full_reactor.subprocess, 'check_output', return_value='java.specification.version = 21\n'), \
                     patch.object(full_reactor.subprocess, 'Popen', return_value=process), \
                     patch.object(full_reactor.threading, 'Thread') as watcher, \
                     patch.object(full_reactor, 'audit', return_value=True) as audit, \

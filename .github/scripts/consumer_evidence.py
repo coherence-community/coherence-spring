@@ -86,8 +86,8 @@ def dependencies(path):
 def check_classes(path, issues, origin):
     with zipfile.ZipFile(path) as archive:
         for name in archive.namelist():
-            if name.endswith('.class') and int.from_bytes(archive.read(name)[6:8], 'big') != 61:
-                issues.append(f'{origin}: expected release-17 bytecode: {path}!{name}')
+            if name.endswith('.class') and int.from_bytes(archive.read(name)[6:8], 'big') != 65:
+                issues.append(f'{origin}: expected release-21 bytecode: {path}!{name}')
 
 
 def audit_consumer_inventory(source, inventory, module, target, require):
@@ -222,7 +222,7 @@ def audit_fixture_dependencies(target, build, fixture, names, artifacts, check_p
 
 def method_expectations(fixture, name, expected, java, mode, boot_version):
     return {'result': 'PASS', 'scenario': name, 'consumer.fixture': fixture,
-            'consumer.release': '17', 'java.specification.version': java,
+            'consumer.release': '21', 'java.specification.version': java,
             'consumer.coherence.group': COHERENCE_GROUP,
             'consumer.coherence.version': expected['coherence']['version'],
             'consumer.boot.version': boot_version,

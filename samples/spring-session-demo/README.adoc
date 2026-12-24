@@ -20,20 +20,19 @@ for the application-owned POF mappings, security metadata and serialization/migr
 
 == Build and run
 
-Run from the repository root with Java 17 or Java 21 selected through `JAVA_HOME` and `PATH`. Use `-Pjdk17` on
-both JDKs to build Java 17 bytecode. Default Coherence is 26.04.
+Run from the repository root with Java 21 selected through `JAVA_HOME` and `PATH`.
 
 [source,shell]
 ----
-./mvnw -Pjdk17 -pl :spring-session-demo-app,:spring-session-demo-server,:spring-session-demo-war -am clean install
+./mvnw -pl :spring-session-demo-app,:spring-session-demo-server,:spring-session-demo-war -am clean install
 ----
 
 For the Boot application's remote Java-serialization path, start the storage server and then the client:
 
 [source,shell]
 ----
-java -jar samples/spring-session-demo/spring-session-demo-server/target/spring-session-demo-server-5.0.0.jar
-java -jar samples/spring-session-demo/spring-session-demo-app/target/spring-session-demo-app-5.0.0.jar --spring.profiles.active=coherence-client
+java -jar samples/spring-session-demo/spring-session-demo-server/target/spring-session-demo-server-5.1.0-SNAPSHOT.jar
+java -jar samples/spring-session-demo/spring-session-demo-app/target/spring-session-demo-app-5.1.0-SNAPSHOT.jar --spring.profiles.active=coherence-client
 ----
 
 The server's HTTP port is 8081; the app listens on 8090. Without the `coherence-client` profile, the Boot app starts
@@ -53,7 +52,7 @@ For the non-Boot WAR, use a separate run of the server with POF enabled. Start i
 
 [source,shell]
 ----
-java -jar samples/spring-session-demo/spring-session-demo-server/target/spring-session-demo-server-5.0.0.jar --spring.profiles.active=pof
+java -jar samples/spring-session-demo/spring-session-demo-server/target/spring-session-demo-server-5.1.0-SNAPSHOT.jar --spring.profiles.active=pof
 ----
 
 Keep the matching `pof-config.xml` on the WAR and server classpaths. The WAR's counter POF path
@@ -69,7 +68,7 @@ See Tomcat's https://tomcat.apache.org/tomcat-11.0-doc/config/context.html#Commo
 and https://tomcat.apache.org/tomcat-11.0-doc/config/context.html#Naming[context naming rules].
 
 Use an initialized Tomcat 11 installation with the standard `Catalina` engine, `localhost` host and `webapps`
-appBase. Stop that instance before copying these files. From the repository root, with Java 17 or 21 selected:
+appBase. Stop that instance before copying these files. From the repository root, with Java 21 selected:
 
 [source,shell]
 ----
@@ -100,7 +99,7 @@ curl -i -b war-cookie.txt http://localhost:8080/spring-session-demo/hello
 The first response must return `Set-Cookie: SESSION=...` with `Path=/spring-session-demo`; the three pages show
 `Counter: 1`, `Counter: 2` and `Counter: 3` under the same session. Use Ctrl-C in the Tomcat terminal to stop it.
 
-NOTE: This configured deployment is validated on Java 17/21 with Tomcat 11.0.26, Spring Session 4.0.5 and Coherence
+NOTE: Coherence Spring 5.0 tested this deployment on Java 17/21 with Tomcat 11.0.26, Spring Session 4.0.5 and Coherence
 26.04, using the real JSP WAR and a separate POF storage server. The default Tomcat deployment remains affected.
 The setting is specific to Tomcat's servlet-forward handling; it does not establish behavior on other servlet
 containers. The Boot app's login/session path is validated separately.

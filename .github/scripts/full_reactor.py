@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run and audit the complete release-17 qualification reactor."""
+"""Run and audit the complete release-21 qualification reactor."""
 
 import argparse
 import collections
@@ -313,20 +313,10 @@ def audit_reactor_identity(source, output, inventory, status, issues):
     return reactor
 
 
-def audit_skips(cases, inventory, lane, issues):
-    skipped = [c for c in cases if c['result'] == 'skipped']
-    permitted = {(c['module'], c['case']): c['message_contains'] for c in inventory['permitted_baseline_skips']}
-    actual_skips = {(c['module'], c['class'] + '#' + c['name']) for c in skipped}
-    if lane in ('baseline', 'baseline21'):
-        valid_skips = actual_skips == set(permitted)
-    elif lane == 'hardened':
-        valid_skips = not skipped
-    else:
-        valid_skips = actual_skips <= set(permitted)
-    if not valid_skips or any(
-            permitted.get((c['module'], c['class'] + '#' + c['name']), '__unexpected__') not in (c['message'] or '')
-            for c in skipped):
-        issues.append('Unexpected security API skips')
+def audit_skips(cases, issues):
+    skipped = [c['class'] + '#' + c['name'] for c in cases if c['result'] == 'skipped']
+    if skipped:
+        issues.append(f'Unexpected skipped tests: {skipped}')
 
 
 def audit_cachestore(cases, inventory, issues):
@@ -342,8 +332,8 @@ def audit_bytecode(source, issues):
         for directory in ['classes', 'test-classes']:
             for path in (target / directory).rglob('*.class'):
                 bytecode[int.from_bytes(path.read_bytes()[6:8], 'big')] += 1
-    if set(bytecode) != {61}:
-        issues.append(f'Expected release-17 class major 61: {bytecode}')
+    if set(bytecode) != {65}:
+        issues.append(f'Expected release-21 class major 65: {bytecode}')
     return bytecode
 
 
@@ -406,14 +396,14 @@ def audit(source, output, lane, version, java, mode, repository, status, *, expe
     if (totals.get('tests', 0) != len(expected_cases) or totals.get('suites', 0) != len(expected_reports)
             or totals.get('failures') or totals.get('errors')):
         issues.append('Complete passing reviewed reactor suite/case inventory is required')
-    audit_skips(cases, inventory, lane, issues)
+    audit_skips(cases, issues)
     audit_cachestore(cases, inventory, issues)
     consumers = audit_consumers(source, inventory['consumers'], expected, java, home, mode, properties)
     issues.extend(consumers['issues'])
     bytecode = audit_bytecode(source, issues)
     packaged = audit_packages(source, expected, version, issues)
     (output / 'resolved-coherence.json').write_text(json.dumps(resolved, indent=2))
-    result = {'lane': lane, 'coherence_version': version, 'compiler_release': 17, 'maven_exit': status,
+    result = {'lane': lane, 'coherence_version': version, 'compiler_release': 21, 'maven_exit': status,
               'qualification_scope': invocation.get('qualification_scope', 'standard'),
               'hibernate_version': invocation.get('hibernate_version'),
               'inventory_sha256': digest(INVENTORY), 'totals': totals, 'modules': modules, 'reactor': reactor, 'cases': cases,
@@ -429,8 +419,8 @@ def audit(source, output, lane, version, java, mode, repository, status, *, expe
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lane', choices=['baseline', 'baseline21', 'hardened', 'requested'], required=True,
-                        help='baseline/baseline21: 26.04 on JDK 17/21; hardened: 26.10 on JDK 21 with no skips')
+    parser.add_argument('--lane', choices=['baseline', 'hardened', 'requested'], required=True,
+                        help='Java 21, Coherence 27.01-SNAPSHOT with default or explicit hardening')
     parser.add_argument('--version', help='Only for the optional requested lane')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--maven', default='./mvnw',
@@ -442,7 +432,7 @@ def parse_arguments():
     parser.add_argument('--hibernate-version', help='Explicit provider selection for a local frozen exercise')
     parser.add_argument('--jvm-tmpdir', type=Path, help='Task-owned JVM temporary directory for a local exercise')
     args = parser.parse_args()
-    version = {'baseline': '26.04', 'baseline21': '26.04', 'hardened': '26.10'}.get(args.lane, args.version)
+    version = args.version if args.lane == 'requested' else '27.01-SNAPSHOT'
     if not version or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', version) or (args.version and args.lane != 'requested'):
         parser.error('A safe explicit version is required only for the requested lane')
     if args.local_frozen and (not args.offline or not args.repository):
@@ -473,7 +463,7 @@ def maven_environment(args, mode, env):
 
 
 def maven_command(args, maven, repository, version, mode):
-    command = [maven, '-B', '-ntp', '-Pjdk17', '-Dmaven.test.failure.ignore=false',
+    command = [maven, '-B', '-ntp', '-Pjdk21', '-Dmaven.test.failure.ignore=false',
                f'-Dcoherence.version={version}', '--settings', '.mvn/settings.xml', '--fail-at-end']
     if version.endswith('-SNAPSHOT') and not args.local_frozen:
         command.append('-U')
@@ -523,7 +513,8 @@ def run_maven(command, output, env):
 
 def main():
     parser, args, version = parse_arguments()
-    java, mode = {'baseline': ('17', None), 'baseline21': ('21', None)}.get(args.lane, ('21', 'hardened'))
+    java = '21'
+    mode = None if args.lane == 'baseline' else 'hardened'
     env = os.environ.copy()
     try:
         maven = trusted_maven(args.maven, env)

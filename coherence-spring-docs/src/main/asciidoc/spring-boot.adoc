@@ -250,6 +250,10 @@ No messages are emitted if `-1` is specified. More log messages are emitted as t
 | Depends on session type. As soon as you specify a `server` session, it defaults to `cluster`
 | Type of the Coherence instance: `cluster` or `client`
 
+| coherence.server.drain.timeout
+| Disabled
+| Maximum duration of each member drain attempt. See xref:spring-boot.adoc#spring-boot-safe-drain[Safe drain].
+
 | coherence.server.startup-timeout
 | `5m`
 | Overrides the default startup-timeout when starting Coherence.
@@ -269,6 +273,33 @@ property is used.
 If the provided Spring Boot configuration properties are not sufficient for your needs, you can also specify any of
 the native Coherence properties. For a list of available native properties, please consult the reference guide chapter on
 {oracle-coherence-docs}develop-applications/system-property-overrides.html#GUID-32230D28-4976-4147-A887-0A0120FF5C7E[System Property Overrides].
+
+[[spring-boot-safe-drain]]
+== Configure Safe Drain in Spring Boot
+
+For a Spring Boot storage member using Coherence 27.01 or later on Java 21 or later,
+add the following setting to `application.yaml`. Omit it on members that should use
+ordinary shutdown.
+
+[source,yaml]
+----
+coherence:
+  server:
+    drain:
+      timeout: 2m
+----
+
+The starter passes this native property through the Spring environment to Coherence.
+If you set `coherence.property-prefix` to `coherence.properties.`, use
+`coherence.properties.coherence.server.drain.timeout` instead.
+The timeout applies to one evacuation attempt. It is independent of
+`coherence.server.startup-timeout`. If the attempt fails, Spring waits for
+explicit recovery before destroying beans.
+
+See xref:core.adoc#coherence-spring-safe-drain[Drain a storage member on shutdown]
+for capacity requirements and recovery. The
+{git-sources-samples}safe-drain-demo[Safe Drain Demo]
+starts two peers and a writer, then verifies the orders after the writer leaves.
 
 [[spring-boot-coherence-cluster-setup]]
 == Coherence Cluster Setup
@@ -568,14 +599,14 @@ be able to retrieve cached domain data from Coherence. Instead, the Resilience4j
 exception and invoke a fallback method. In this case the data is returned from the main persistence store, bi-passing
 the Spring cache until the connection to the Coherence server has been restored.
 
-With security-hardened Coherence 26.10, the application permits its exact `Book` payload in
+With hardened Coherence, the application permits its exact `Book` payload in
 `META-INF/coherence/security-config.xml`. The permission is checked in the application JVM when
 cached Extend response values are deserialized. The model-free server stores and returns binary
 values on this path. HTTP 200 can also come from a database fallback after a cache failure; the
-sample's `BookCacheIT` verify actual individual and collection cache hits independently.
+sample's `BookCacheIT` verifies actual individual and collection cache hits independently.
 See the link:{git-sources-samples}circuit-breaker-cache-demo[Sample README] for the permission boundary
 and focused positive and missing-permission checks. The default Coherence version remains {coherence-version}.
-Use released Coherence 26.10 on Java 21 for hardened checks; see xref:overview.adoc#compatibility[Compatibility] for
+See xref:overview.adoc#compatibility[Compatibility] for
 runtime requirements and qualification limits.
 
 [[spring-boot-caching-circuit-breaker-running-example]]
@@ -881,12 +912,11 @@ documentation.
 [[spring-boot-hibernate-second-level-cache-example]]
 NOTE: Coherence Spring uses Coherence Hibernate {coherence-hibernate-version}.
 The v7 adapter packages `META-INF/coherence/security-config.xml`
-with executable processor and cache payload declarations for security-hardened Coherence 26.10.
+with executable processor and cache payload declarations for hardened Coherence.
 Application-specific serialized values may require additional permissions.
 The sample's `HibernateCacheIT` requires actual cross-member entity, query and timestamp cache hits
 with zero SQL on measured reads. Metadata presence alone does not establish runtime qualification.
-Coherence {coherence-version} remains the project default. Use released Coherence 26.10 on Java 21 for hardened checks;
-see xref:overview.adoc#compatibility[Compatibility] for runtime requirements and qualification limits.
+See xref:overview.adoc#compatibility[Compatibility] for runtime requirements and qualification limits.
 
 === Hibernate Second Level Cache Example
 

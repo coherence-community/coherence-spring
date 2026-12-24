@@ -20,11 +20,11 @@ Coherence Spring {coherence-spring-version}. It is not a matrix of all supported
 
 [cols="2,2,2",options="header"]
 |===
-|Component |Coherence Spring 4.x |Coherence Spring 5.x
+|Component |Coherence Spring 4.x |Coherence Spring 5.1
 
 |Java
 |17 or 21
-|17 or 21
+|21 or later
 
 |Coherence Spring
 |4.x
@@ -83,10 +83,11 @@ Coherence Spring {coherence-spring-version}. It is not a matrix of all supported
 |15.1.1.0, 26.1.0.0
 |===
 
-Coherence Spring supports Java 17 and Java 21 with default Coherence CE {coherence-version} and targets Java 17 bytecode.
-Coherence CE 26.10 requires Java 21 or later; Java 17 bytecode does not remove that dependency requirement.
-See xref:overview.adoc#compatibility[Compatibility] for the default runtime, additional CI selections and
-qualification limits. Select a servlet container and other providers that also support the application's JDK.
+When upgrading from 5.0 to 5.1, move the build and deployment JVMs to Java 21 or later.
+Update the explicitly declared Coherence dependency to CE {coherence-version} or a later release
+with the managed lifecycle API. Remove any `-Pjdk17` profile selection. These requirements apply
+to clients and members. Member drain remains opt-in.
+See xref:overview.adoc#compatibility[Compatibility] for runtime and qualification details.
 
 Coherence Spring 5.x continues to use the `jakarta.*` namespace. Its Jakarta EE baseline advances from 10 to 11.
 Servlet web deployments require Servlet 6.1. Applications that use JPA or Bean Validation need Persistence 3.2 or
@@ -94,9 +95,8 @@ Validation 3.1 providers, respectively. Check the container and provider version
 
 The Hibernate row is the project's explicit selection, not Spring Boot's managed default. See
 xref:upgrade-5.adoc#upgrade-5-hibernate[Hibernate version selection] for the combinations used by the tests and samples.
-Commercial Oracle Coherence 15.1.1.0.0 on Java 17/21 and 26.1.0.0.0 on Java 21 passed local qualification for
-Coherence Spring 5.x. See xref:overview.adoc#compatibility[Compatibility] for exact builds, expected skips and test limits.
-Coherence Spring 5.x supports commercial 15.1.1.0 on Java 17/21 and 26.1.0.0 on Java 21.
+The commercial runtime checks for Coherence Spring 5.0 covered Oracle Coherence 15.1.1.0.0 and 26.1.0.0.0.
+Those versions lack the shared lifecycle API required by Coherence Spring 5.1.
 The 4.x maintenance line supports 15.1.1.0 on Java 17/21 without an additional security-mode setting, and 26.1.0.0 on
 Java 21 with explicit `-Dcoherence.security.mode=compatibility` in every application, client and server JVM before
 Coherence initializes. See xref:overview.adoc#compatibility-4[4.x commercial runtimes] for the tested maintenance
@@ -439,8 +439,7 @@ Applications using commercial Coherence 26.1.0.0 with 4.x require explicit `cohe
 That setting remains effective after upgrading to 5.x. Validate the application and Session security metadata before
 changing the deployment's security profile; removing the property on 26.1 selects hardened mode.
 
-The project's default Coherence dependency remains {coherence-version}. Coherence 26.10 enables hardened mode by
-default and requires Java 21 or later. Applications do not need an explicit mode property. The CI qualification lane
+Coherence {coherence-version} enables hardened mode by default. Applications do not need an explicit mode property. The CI qualification lane
 sets it explicitly to pin the audited mode. The Session JAR's permissions do
 not cover arbitrary application-selected session attributes, principals or authentication details. Supply exact
 application-owned `META-INF/coherence/security-config.xml` metadata for the required classes on the relevant receiving
@@ -476,7 +475,7 @@ Retaining `resilience4j-spring-boot3` can leave health integration inactive beca
 Applications using Coherence as Hibernate's second-level cache must move to the Hibernate 7 adapter.
 Coherence Hibernate {coherence-hibernate-version} is the required provider baseline.
 Its Hibernate 7 adapter supports Hibernate ORM 7.4.x and packages the processor
-and payload security declarations needed by hardened Coherence 26.10. Earlier provider versions
+and payload security declarations needed by hardened Coherence. Earlier provider versions
 are outside this project's current qualification scope.
 Declare both the adapter and a compatible ORM version; the adapter's Hibernate dependency is `provided` and does not
 select the application's ORM version:
@@ -538,8 +537,8 @@ artifacts. With an imported BOM or Gradle platform, use that build's dependency-
 graph for all `org.hibernate.orm` artifacts, not only `hibernate-core`.
 
 The Hibernate cache sample's packaged integration test requires cross-member entity, query and timestamp
-cache hits with zero SQL on measured reads. Qualify the selected provider and runtime on Java 17 and Java 21;
-results for earlier provider artifacts do not qualify {coherence-hibernate-version}. These checks do not
+cache hits with zero SQL on measured reads. Qualify the selected provider and runtime on Java 21.
+Results for earlier provider artifacts do not qualify {coherence-hibernate-version}. These checks do not
 establish READ_WRITE concurrency or stale-cache correctness.
 
 Applications using Hibernate-specific query hints or APIs must also follow the Hibernate 7 migration guidance. For example, replace the old
@@ -623,8 +622,7 @@ their 4.x semantics unless an underlying Spring or Coherence feature imposes a c
 [[upgrade-5-validation]]
 == Validate the upgraded application
 
-Perform the migration on one supported JDK at a time and then verify both Java 17 and Java 21 if the application supports
-both. At minimum:
+Verify the migration on Java 21 and on the JDK used for deployment.
 
 . Generate and compare the resolved runtime dependency tree before and after the upgrade.
 . For Boot applications, start with the condition report enabled (`--debug`) and check the expected Coherence, cache,

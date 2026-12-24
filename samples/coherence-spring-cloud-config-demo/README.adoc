@@ -8,17 +8,14 @@ To run the Config Server with Git, set `CONFIG_SERVER_GIT_URI` to the URI of you
 
 == Run the tests
 
-The defaults are Java 17 and Coherence 26.04.
-From the repository root, run:
+Use Java 21 and the default Coherence dependency. From the repository root, run the following command.
 
 [source,shell]
 ----
-./mvnw -Pjdk17 -pl :coherence-spring-cloud-config-demo-parent-app -am verify
+./mvnw -pl :coherence-spring-cloud-config-demo-parent-app -am verify
 ----
 
-For hardened tests with released Coherence 26.10, use Java 21.
-Keep `-Pjdk17` for Java 17 bytecode and add `-Dcoherence.version=26.10` to the command.
-Hardened mode is the runtime default; no mode property is required.
+Hardened mode is the runtime default.
 
 == Cache permissions
 

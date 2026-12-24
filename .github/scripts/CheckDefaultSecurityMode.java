@@ -15,7 +15,7 @@ import com.tangosol.net.CacheFactory;
 import com.tangosol.util.CoherenceMode;
 import com.tangosol.util.ExternalizableHelper;
 
-/** Checks the released 26.10 default in a fresh JVM without a mode override. */
+/** Checks the 27.01 default in a fresh JVM without a mode override. */
 public final class CheckDefaultSecurityMode {
 
 	public static void main(String[] args) throws Exception {
@@ -24,8 +24,8 @@ public final class CheckDefaultSecurityMode {
 				|| System.getenv("TANGOSOL_COHERENCE_SECURITY_MODE") != null) {
 			throw new AssertionError("Default-mode check requires absent mode overrides");
 		}
-		if (!"26.10".equals(CacheFactory.VERSION)) {
-			throw new AssertionError("Expected released Coherence 26.10, found " + CacheFactory.VERSION);
+		if (!"27.01".equals(CacheFactory.VERSION.split(" ", 2)[0])) {
+			throw new AssertionError("Expected Coherence 27.01, found " + CacheFactory.VERSION);
 		}
 		if (!CoherenceMode.isSecurityHardeningEnabled()) {
 			throw new AssertionError("Hardening is disabled with no mode override");

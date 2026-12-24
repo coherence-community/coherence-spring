@@ -6,7 +6,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        java-version: [ 17, 21 ]
+        java-version: [ 21 ]
     runs-on: macos-latest
     permissions:
       checks: write
@@ -43,7 +43,7 @@ jobs:
           trap 'kill "$collector_pid" 2>/dev/null || true' EXIT
 
           set +e
-          ./mvnw clean install -B -Pjdk17 2>&1 | tee "$diagnostics/maven.log"
+          ./mvnw clean install -B -U -Pjdk21 2>&1 | tee "$diagnostics/maven.log"
           build_status=${PIPESTATUS[0]}
           set -e
 

@@ -1,6 +1,11 @@
 {
   "properties": [
     {
+      "name": "coherence.server.drain.timeout",
+      "type": "java.lang.String",
+      "description": "Drain timeout per attempt for a storage member, for example 2m. Requires Coherence 27.01 or later. Omit for ordinary shutdown."
+    },
+    {
       "name": "coherence.spring.session.enabled",
       "type": "java.lang.Boolean",
       "description": "Enables Coherence integration.",

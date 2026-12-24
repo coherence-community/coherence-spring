@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013, 2022, Oracle and/or its affiliates.
+ * Copyright (c) 2013, 2026, Oracle and/or its affiliates.
  *
  * Licensed under the Universal Permissive License v 1.0 as shown at
  * https://oss.oracle.com/licenses/upl.
@@ -52,8 +52,7 @@ public class SpringSystemPropertyResolver
 	 * @param environment the Spring {@link Environment}. Must not be null.
 	 */
 	public SpringSystemPropertyResolver(Environment environment) {
-		Assert.notNull(environment, "environment must not be null.");
-		SpringSystemPropertyResolver.env = environment;
+		this(environment, DEFAULT_PROPERTY_PREFIX);
 	}
 
 	/**

@@ -6,6 +6,8 @@
  */
 package com.oracle.coherence.spring.boot.tests;
 
+import java.util.UUID;
+
 import com.oracle.coherence.spring.CoherenceServer;
 import com.oracle.coherence.spring.boot.autoconfigure.CoherenceAutoConfiguration;
 import com.tangosol.coherence.config.SystemPropertyResolver;
@@ -29,6 +31,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 public class CoherencePropertyPrefixTests {
 
+	private final String clusterName = "CoherencePropertyPrefixTests-" + UUID.randomUUID();
+
 	private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
 			.withConfiguration(AutoConfigurations.of(CoherenceAutoConfiguration.class))
 			.withConfiguration(AutoConfigurations.of(CacheAutoConfiguration.class))
@@ -38,13 +42,13 @@ public class CoherencePropertyPrefixTests {
 					"coherence.ttl=0",
 					"java.net.preferIPv4Stack=true",
 					"coherence.wka=127.0.0.1",
-					"coherence.cluster=CoherencePropertyPrefixTestsCluster"
+					"coherence.cluster=" + this.clusterName
 					)
 			.withPropertyValues(
 					"coherence.properties.coherence.localhost=127.0.0.1",
 					"coherence.properties.coherence.wka=127.0.0.1",
 					"coherence.properties.coherence.ttl=0",
-					"coherence.properties.coherence.cluster=CoherencePropertyPrefixTestsCluster")
+					"coherence.properties.coherence.cluster=" + this.clusterName)
 			.withInitializer(
 					(context) -> {
 						ConfigurableConversionService conversionService = new ApplicationConversionService();
@@ -61,7 +65,7 @@ public class CoherencePropertyPrefixTests {
 					assertThat(context).hasSingleBean(CoherenceServer.class);
 					assertThat(context.getBean(CoherenceServer.class).isRunning()).isTrue();
 					assertThat(CacheFactory.getCluster().isRunning()).isTrue();
-					assertThat(CacheFactory.getCluster().getClusterName()).isEqualTo("CoherencePropertyPrefixTestsCluster");
+					assertThat(CacheFactory.getCluster().getClusterName()).isEqualTo(this.clusterName);
 
 					final XmlElement clusterConfig = CacheFactory.getClusterConfig();
 					assertThat(clusterConfig.getSafeElement("unicast-listener/well-known-addresses/address").getString())
@@ -69,7 +73,7 @@ public class CoherencePropertyPrefixTests {
 					assertThat(clusterConfig.getSafeElement("unicast-listener/address").getString()).isEqualTo("127.0.0.1");
 					assertThat(clusterConfig.getSafeElement("multicast-listener/time-to-live").getInt()).isZero();
 					assertThat(clusterConfig.getSafeElement("member-identity/cluster-name").getString())
-							.isEqualTo("CoherencePropertyPrefixTestsCluster");
+							.isEqualTo(this.clusterName);
 
 					final SystemPropertyResolver systemPropertyResolver = SystemPropertyResolver.getInstance();
 					assertThat(systemPropertyResolver).isNotNull();
@@ -77,7 +81,7 @@ public class CoherencePropertyPrefixTests {
 					assertThat(systemPropertyResolver.getProperty("coherence.wka")).isEqualTo("127.0.0.1");
 					assertThat(systemPropertyResolver.getProperty("coherence.localhost")).isEqualTo("127.0.0.1");
 					assertThat(systemPropertyResolver.getProperty("coherence.ttl")).isEqualTo("0");
-					assertThat(systemPropertyResolver.getProperty("coherence.cluster")).isEqualTo("CoherencePropertyPrefixTestsCluster");
+					assertThat(systemPropertyResolver.getProperty("coherence.cluster")).isEqualTo(this.clusterName);
 
 					assertThat(systemPropertyResolver.getProperty("coherence.log.limit")).isEqualTo("0");
 					assertThat(systemPropertyResolver.getProperty("coherence.log.level")).isEqualTo("5");

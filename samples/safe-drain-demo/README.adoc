@@ -1,0 +1,77 @@
+= Safe Drain with Spring Boot
+
+Run three storage members on the same machine. The `orders` cache keeps one backup,
+so two eligible members must remain after the writer exits. Only the writer enables
+the link:src/main/resources/application.yaml[drain profile].
+
+== Build
+
+Build from the repository root with JDK 21. Maven downloads the latest Coherence CE `27.01-SNAPSHOT`.
+
+[source,bash]
+----
+./mvnw -U -pl samples/safe-drain-demo -am -DskipTests package
+----
+
+== Start the Cluster
+
+Use three terminals in the repository root. In the first terminal, generate a unique
+cluster name and print it. Copy the printed export command into the other terminals
+so that all three members use the same name. The demo uses loopback port `17574`
+to keep its name service separate from clusters on the default port.
+
+[source,bash]
+----
+export COHERENCE_CLUSTER="spring-drain-$(uuidgen)"
+echo "export COHERENCE_CLUSTER=$COHERENCE_CLUSTER"
+----
+
+Start a peer in each of the first two terminals. Wait for each peer to print
+`Storage member ready` before starting the next process.
+
+[source,bash]
+----
+java -jar samples/safe-drain-demo/target/safe-drain-demo.jar
+----
+
+In the third terminal, start the writer. It checks that drain is enabled and that both
+peers can store data for the `orders` cache before it writes any orders.
+
+[source,bash]
+----
+java -jar samples/safe-drain-demo/target/safe-drain-demo.jar \
+    --spring.profiles.active=drain --demo.action=write
+----
+
+== Stop the Writer and Verify the Data
+
+Wait for `Wrote 101 orders`, then press Ctrl+C in the writer terminal.
+Spring stops the writer and waits for Coherence to transfer its primary and backup
+partitions. Look for `Member drained:` and `readyToStop=true` before the writer exits.
+
+Run the reader in the same terminal. It joins with local storage disabled.
+
+[source,bash]
+----
+java -jar samples/safe-drain-demo/target/safe-drain-demo.jar \
+    --coherence.distributed.localstorage=false --demo.action=verify
+----
+
+The reader prints `Verified all 101 orders` and exits. Stop the two peers with Ctrl+C
+when you have finished. This discards the demo's in-memory data.
+
+== If the Writer Cannot Drain
+
+The two-minute timeout limits one attempt. If a peer leaves too early or lacks capacity,
+the writer can stay alive with storage intact. Restore capacity and explicitly resume
+the retained drain through an authorized administrative channel. A second termination
+signal does not authorize a retry. Avoid force-killing a member that still owns data.
+
+The automated test exercises timeout, recovery, and bean destruction order on a fresh
+loopback cluster. Run it from the repository root with the same Coherence build.
+
+[source,bash]
+----
+./mvnw -pl coherence-spring-boot-starter -am \
+    -Dtest=CoherenceDrainProcessTests -Dsurefire.failIfNoSpecifiedTests=false test
+----

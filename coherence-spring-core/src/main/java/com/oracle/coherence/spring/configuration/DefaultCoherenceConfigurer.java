@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013, 2023, Oracle and/or its affiliates.
+ * Copyright (c) 2013, 2026, Oracle and/or its affiliates.
  *
  * Licensed under the Universal Permissive License v 1.0 as shown at
  * https://oss.oracle.com/licenses/upl.
@@ -61,6 +61,8 @@ public class DefaultCoherenceConfigurer implements CoherenceConfigurer {
 
 	private CoherenceInstanceType coherenceInstanceType;
 
+	private final Set<SessionType> detectedSessionTypes = new HashSet<>();
+
 	public DefaultCoherenceConfigurer(ConfigurableApplicationContext context,
 			CoherenceEventListenerCandidates coherenceEventListenerCandidates) {
 		this.applicationContext = context;
@@ -88,8 +90,6 @@ public class DefaultCoherenceConfigurer implements CoherenceConfigurer {
 			return;
 		}
 
-		final Set<SessionType> detectedSessionTypes = new HashSet<>();
-
 		if (this.applicationContext != null) {
 			final Collection<AbstractSessionConfigurationBean> sessionConfigurationBeans =
 					this.applicationContext.getBeansOfType(AbstractSessionConfigurationBean.class).values();
@@ -104,10 +104,10 @@ public class DefaultCoherenceConfigurer implements CoherenceConfigurer {
 						.map((sp) -> {
 							final SessionType sessionType = sp.getType();
 							if (sessionType == null) {
-								detectedSessionTypes.add(SessionType.SERVER);
+								this.detectedSessionTypes.add(SessionType.SERVER);
 							}
 							else {
-								detectedSessionTypes.add(sp.getType());
+								this.detectedSessionTypes.add(sp.getType());
 							}
 							return sp.getConfiguration().orElseThrow(
 									() -> new IllegalStateException("Empty sessionConfigurations found."));
@@ -138,7 +138,7 @@ public class DefaultCoherenceConfigurer implements CoherenceConfigurer {
 			if (logger.isInfoEnabled()) {
 				logger.info("No Coherence instance was provided...creating a default instance.");
 			}
-			this.coherence = this.createCoherence(detectedSessionTypes);
+			this.coherence = this.createCoherence(this.detectedSessionTypes);
 		}
 		if (this.getCoherenceServer() == null) {
 			if (logger.isInfoEnabled()) {
@@ -167,7 +167,7 @@ public class DefaultCoherenceConfigurer implements CoherenceConfigurer {
 
 		this.coherenceEventListenerCandidates.processEventListeners();
 		builder.withEventInterceptors(this.coherenceEventListenerCandidates.getInterceptors());
-		return builder.build();
+		return isClusterMember(this.detectedSessionTypes) ? builder.buildForManagedServer() : builder.build();
 	}
 
 	/**
@@ -191,25 +191,14 @@ public class DefaultCoherenceConfigurer implements CoherenceConfigurer {
 	protected Coherence createCoherence(Set<SessionType> detectedSessionTypes) {
 		Assert.notNull(detectedSessionTypes, "detectedSessionTypes must not be null.");
 
-		if (this.getCoherenceInstanceType() != null) {
-			if (CoherenceInstanceType.CLIENT.equals(this.getCoherenceInstanceType())) {
-				return Coherence.client(this.getCoherenceConfiguration());
-			}
-			else if (CoherenceInstanceType.CLUSTER.equals(this.getCoherenceInstanceType())) {
-				return Coherence.clusterMember(this.getCoherenceConfiguration());
-			}
-			else {
-				throw new IllegalStateException("Unsupported CoherenceInstanceType: " + this.getCoherenceInstanceType());
-			}
-		}
-		else {
-			if (detectedSessionTypes.isEmpty() || detectedSessionTypes.contains(SessionType.SERVER)) {
-				return Coherence.clusterMember(this.getCoherenceConfiguration());
-			}
-			else {
-				return Coherence.client(this.getCoherenceConfiguration());
-			}
-		}
+		return isClusterMember(detectedSessionTypes) ? Coherence.clusterMember(getCoherenceConfiguration())
+				: Coherence.client(getCoherenceConfiguration());
+	}
+
+	private boolean isClusterMember(Set<SessionType> sessionTypes) {
+		CoherenceInstanceType type = getCoherenceInstanceType();
+		return (type != null) ? type == CoherenceInstanceType.CLUSTER
+				: sessionTypes.isEmpty() || sessionTypes.contains(SessionType.SERVER);
 	}
 
 	/**

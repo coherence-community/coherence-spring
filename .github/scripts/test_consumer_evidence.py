@@ -86,7 +86,7 @@ class ConsumerEvidenceTests(unittest.TestCase):
                    '<failsafe-summary timeout="false"><completed>1</completed><errors>0</errors><failures>0</failures><skipped>0</skipped></failsafe-summary>')
         self.evidence_path = self.build / 'consumer-evidence/generalCache.properties'
         evidence = dict(self.jvm, result='PASS', scenario='generalCache')
-        evidence.update({'consumer.fixture': 'general-starter', 'consumer.release': '17',
+        evidence.update({'consumer.fixture': 'general-starter', 'consumer.release': '21',
                          'consumer.coherence.group': 'com.oracle.coherence.ce',
                          'consumer.coherence.version': '26.10', 'consumer.boot.version': '4.0.8',
                          'consumer.security.mode': 'hardened', 'loaded.coherence.jar': str(installed[0])})
@@ -100,7 +100,7 @@ class ConsumerEvidenceTests(unittest.TestCase):
     def archive(self, path):
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, 'w') as jar:
-            jar.writestr('example/Class.class', b'\xca\xfe\xba\xbe\0\0\0=')
+            jar.writestr('example/Class.class', b'\xca\xfe\xba\xbe\0\0\0\x41')
 
     def props(self, path, values):
         self.write(path, '\n'.join(k.replace(':', '\\:') + '=' + str(v).replace('\\', '\\\\') for k, v in values.items()))
@@ -184,7 +184,7 @@ class ConsumerEvidenceTests(unittest.TestCase):
         original = load_properties(self.evidence_path)
         for key, value in [('java.version', '17'), ('java.specification.version', '17'),
                            ('java.home', '/other/jdk'), ('coherence.security.mode', '<absent>'),
-                           ('consumer.security.mode', 'unset'), ('consumer.release', '21'),
+                           ('consumer.security.mode', 'unset'), ('consumer.release', '17'),
                            ('consumer.coherence.version', '26.04'), ('consumer.boot.version', '4.0.0')]:
             with self.subTest(key=key):
                 self.props(self.evidence_path, dict(original, **{key: value}))
@@ -207,11 +207,11 @@ class ConsumerEvidenceTests(unittest.TestCase):
                 self.assertTrue(self.collect()['issues'])
                 path.write_bytes(original)
 
-    def test_non_release17_product_bytecode_is_fatal(self):
+    def test_non_release21_product_bytecode_is_fatal(self):
         path = self.installed[1]
         with zipfile.ZipFile(path, 'w') as jar:
-            jar.writestr('Class.class', b'\xca\xfe\xba\xbe\0\0\0A')
-        self.assertTrue(any('release-17' in i for i in self.collect()['issues']))
+            jar.writestr('Class.class', b'\xca\xfe\xba\xbe\0\0\0\x3d')
+        self.assertTrue(any('release-21' in i for i in self.collect()['issues']))
 
     def test_nested_fatal_failure_evidence_is_required(self):
         suite = ET.parse(self.report_path).getroot()
@@ -232,11 +232,11 @@ class ConsumerEvidenceTests(unittest.TestCase):
         inv = {'modules': [{'path': '.', 'artifact': 'parent', 'name': 'Parent', 'suites': [
             {'report': 'surefire-reports', 'name': 'unit.Example', 'cases': ['unit.Example#works']} ]},
             {'path': self.module.name, 'artifact': self.module.name, 'name': 'Session', 'suites': []}],
-            'consumers': self.inventory, 'child_jvms': [], 'permitted_baseline_skips': [], 'required_cachestore_cases': []}
+            'consumers': self.inventory, 'child_jvms': [], 'required_cachestore_cases': []}
         inventory = self.source / 'inventory.json'; inventory.write_text(json.dumps(inv))
         report = self.source / 'target/surefire-reports/TEST-unit.Example.xml'
         self.report(report, 'unit.Example', 'works', self.jvm)
-        self.write(self.source / 'target/classes/Class.class', b'\xca\xfe\xba\xbe\0\0\0=')
+        self.write(self.source / 'target/classes/Class.class', b'\xca\xfe\xba\xbe\0\0\0\x41')
         output = self.source / 'output'; output.mkdir()
         self.write(output / 'maven.log', '[INFO] Reactor Summary\n[INFO] Parent .... SUCCESS\n[INFO] Session .... SUCCESS\n')
         (output / 'invocation.json').write_text(json.dumps({'java_home': str(self.home)}))
@@ -363,24 +363,15 @@ class ConsumerEvidenceTests(unittest.TestCase):
         self.assertEqual(result['issues'], [])
         self.assertEqual(result['totals']['tests'], 1)  # excludes Invoker wrapper AND real consumer
         self.assertEqual(len(result['consumers']['fixtures']['general-starter']), 1)
-        # Both default lanes require exactly the reviewed skips, including their reasons.
-        inv['permitted_baseline_skips'] = [{'module': '.', 'case': 'unit.Example#works',
-                                          'message_contains': 'security API unavailable'}]
-        inventory.write_text(json.dumps(inv))
-        for lane in ('baseline', 'baseline21'):
-            self.assertIn('Unexpected security API skips', audit(lane)['issues'])
-            original = report.read_bytes()
-            suite = ET.fromstring(original)
-            suite.set('skipped', '1')
-            skipped = ET.SubElement(suite.find('testcase'), 'skipped', message='security API unavailable')
-            report.write_bytes(ET.tostring(suite))
-            self.assertEqual(audit(lane)['issues'], [])
-            skipped.set('message', 'unrelated skip')
-            report.write_bytes(ET.tostring(suite))
-            self.assertIn('Unexpected security API skips', audit(lane)['issues'])
-            report.write_bytes(original)
-        inv['permitted_baseline_skips'] = []
-        inventory.write_text(json.dumps(inv))
+        # All supported runtimes must run the full suite, including security API tests.
+        original = report.read_bytes()
+        suite = ET.fromstring(original)
+        suite.set('skipped', '1')
+        ET.SubElement(suite.find('testcase'), 'skipped', message='security API unavailable')
+        report.write_bytes(ET.tostring(suite))
+        for lane in ('baseline', 'hardened', 'requested'):
+            self.assertTrue(any('Unexpected skipped tests' in issue for issue in audit(lane)['issues']))
+        report.write_bytes(original)
         self.write(self.module / 'target/surefire-reports/TEST-duplicate.xml', report.read_bytes())
         self.assertTrue(any('Unclassified test report' in i for i in audit()['issues']))
         report.unlink()

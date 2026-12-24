@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2013, 2023, Oracle and/or its affiliates.
+ * Copyright (c) 2013, 2026, Oracle and/or its affiliates.
  *
  * Licensed under the Universal Permissive License v 1.0 as shown at
  * https://oss.oracle.com/licenses/upl.
@@ -46,6 +46,7 @@ import org.springframework.context.annotation.Scope;
  * @since 3.0
  */
 @Configuration
+@DependsOn(CoherenceSpringConfiguration.SPRING_SYSTEM_PROPERTY_RESOLVER_BEAN_NAME)
 @Import({
 		CoherenceConversionServicePostProcessor.class,
 		NamedCacheConfiguration.class,
@@ -122,7 +123,7 @@ public class CoherenceSpringConfiguration {
 	}
 
 	@Bean(COHERENCE_SERVER_BEAN_NAME)
-	@DependsOn(SPRING_SYSTEM_PROPERTY_RESOLVER_BEAN_NAME)
+	@DependsOn(COHERENCE_BEAN_NAME)
 	public CoherenceServer getCoherenceServer() {
 		return this.coherenceServer;
 	}
