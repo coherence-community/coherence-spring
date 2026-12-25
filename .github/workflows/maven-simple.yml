@@ -42,7 +42,7 @@ jobs:
       - name: Validate qualification runner
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - name: Cache Maven packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-qualification-${{ matrix.lane }}-${{ hashFiles('**/pom.xml', '.github/scripts/*.py', '.github/scripts/full-reactor-inventory.json') }}
@@ -104,7 +104,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-requested-${{ hashFiles('**/pom.xml') }}

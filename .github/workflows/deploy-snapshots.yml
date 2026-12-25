@@ -41,7 +41,7 @@ jobs:
         distribution: ${{ github.event.workflow_run.head_branch == 'main' && 'temurin' || 'adopt' }}
         java-version: ${{ github.event.workflow_run.head_branch == 'main' && '21' || github.event.workflow_run.head_branch == '3.x' && '11' || '17' }}
     - name: Cache Maven packages
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ~/.m2/repository
         key: ${{ runner.os }}-${{ github.event.workflow_run.head_branch == '3.x' && 'maven2' || 'm2' }}-${{ hashFiles('**/pom.xml') }}
